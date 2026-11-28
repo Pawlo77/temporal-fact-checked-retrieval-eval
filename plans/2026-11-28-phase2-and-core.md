@@ -65,7 +65,7 @@ Needed: length distributions, label distribution, duplicates, a leakage check, a
 - Modify: `src/temporal_fact_checked_retrieval_eval/stats.py`, `scripts/corpus_stats.py`
 - Test: `tests/test_stats.py`
 
-- [ ] **Step 1:** Text normalisation helper for duplicate checks: NFKC, lowercase, strip URLs and extra whitespace. Test it on a few hand-written strings, then implement.
+- [x] **Step 1:** Text normalisation helper for duplicate checks: NFKC, lowercase, strip URLs and extra whitespace. Test it on a few hand-written strings, then implement.
 - [ ] **Step 2:** `text_stats(texts)`: count, token length median and p90, number of duplicate groups (texts sharing a normalised hash). Test on a tiny list with one known duplicate, then implement. One function serves posts and fact-checks (DRY).
 - [ ] **Step 3:** Leakage check `cross_overlap(a, b)`: share of texts in `a` whose normalised hash appears in `b`. Use it for (i) Polish vs English query posts and (ii) a post vs its own gold fact-check text. Test, then implement.
 - [ ] **Step 4:** Label distribution is already in `corpus_summary` (gold links per post, answerable share); reuse it, add nothing.

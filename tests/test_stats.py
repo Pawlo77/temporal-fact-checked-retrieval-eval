@@ -8,7 +8,7 @@ from temporal_fact_checked_retrieval_eval.dataset import (
     GoldPair,
     Post,
 )
-from temporal_fact_checked_retrieval_eval.stats import corpus_summary
+from temporal_fact_checked_retrieval_eval.stats import corpus_summary, normalise_text
 
 
 def _corpus() -> DatedCorpus:
@@ -65,3 +65,15 @@ def test_empty_corpus() -> None:
     assert s["pairs"] == 0
     assert s["gold_per_post_mean"] == 0.0
     assert s["answerable_post_share_m0"] == 0.0
+
+
+def test_normalise_text_folds_case_width_urls_and_spaces() -> None:
+    full_width_who = "\uff57\uff48\uff4f"
+    raw = f"  Szczepionki  ZABIJAJĄ!\nhttps://t.co/AbC123 {full_width_who}  "
+    assert normalise_text(raw) == "szczepionki zabijają! who"
+
+
+def test_normalise_text_makes_reposts_equal() -> None:
+    a = "Fake news www.example.com/x  about 5G"
+    b = "fake NEWS about 5g http://other.org"
+    assert normalise_text(a) == normalise_text(b)

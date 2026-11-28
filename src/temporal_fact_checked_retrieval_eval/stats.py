@@ -1,10 +1,21 @@
 """Descriptive statistics of a dated corpus: class balance, order, answerability."""
 
+import re
+import unicodedata
 from collections import Counter
 from datetime import datetime, timedelta
 from statistics import median
 
 from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus, earliest_time
+
+_URL = re.compile(r"(?:https?://|www\.)\S+")
+"""URLs differ between reposts of one text, so they are dropped before hashing."""
+
+
+def normalise_text(text: str) -> str:
+    """Fold width and case, drop URLs and collapse whitespace, for duplicate checks."""
+    text = _URL.sub(" ", unicodedata.normalize("NFKC", text).casefold())
+    return " ".join(text.split())
 
 
 def corpus_summary(
