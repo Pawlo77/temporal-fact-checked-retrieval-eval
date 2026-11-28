@@ -15,7 +15,7 @@ parent: "[[temporal-fact-checked-retrieval-eval]]"
 | [[src/temporal_fact_checked_retrieval_eval/__init__.py]] | temporal-fact-checked-retrieval-eval experiment package. | 15 |
 | [[src/temporal_fact_checked_retrieval_eval/config.py]] | Typed experiment configuration loaded from YAML. | 147 |
 | [[src/temporal_fact_checked_retrieval_eval/dataset/__init__.py]] | Dataset loading and preprocessing. | 12 |
-| [[src/temporal_fact_checked_retrieval_eval/dataset/adapter.py]] | Dataset-agnostic view of a dated fact-check retrieval corpus. | 20 |
+| [[src/temporal_fact_checked_retrieval_eval/dataset/adapter.py]] | Dataset-agnostic view of a dated fact-check retrieval corpus. | 29 |
 | [[src/temporal_fact_checked_retrieval_eval/dataset/domain.py]] | Core data model for a dated fact-check retrieval corpus. | 41 |
 | [[src/temporal_fact_checked_retrieval_eval/dataset/multiclaim.py]] | MultiClaim CSV loader producing a :class:`DatedCorpus`. | 124 |
 | [[src/temporal_fact_checked_retrieval_eval/dataset/multiclaimnet.py]] | MultiClaimNet claim-to-cluster loader. | 29 |
