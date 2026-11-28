@@ -13,6 +13,7 @@ from temporal_fact_checked_retrieval_eval.stats import (
     cross_overlap,
     normalise_text,
     text_stats,
+    text_summary,
 )
 
 
@@ -100,3 +101,15 @@ def test_cross_overlap_is_share_of_a_found_in_b_after_normalising() -> None:
     b = ["X  y http://t.co/1", "w"]
     assert cross_overlap(a, b) == 1 / 3
     assert cross_overlap([], b) == 0.0
+
+
+def test_text_summary_covers_posts_fact_checks_and_identical_pairs() -> None:
+    corpus = DatedCorpus(
+        posts={"p1": Post("p1", ()), "p2": Post("p2", ())},
+        fact_checks={"f1": FactCheck("f1", ())},
+        pairs=(GoldPair("p1", "f1"), GoldPair("p2", "f1")),
+    )
+    out = text_summary(corpus, {"p1": "Same TEXT", "p2": "other"}, {"f1": "same text"})
+    assert out["posts"]["count"] == 2
+    assert out["fact_checks"]["count"] == 1
+    assert out["pair_identical_share"] == 0.5

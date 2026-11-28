@@ -3,7 +3,7 @@
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from statistics import median
 
@@ -45,6 +45,30 @@ def cross_overlap(a: Sequence[str], b: Sequence[str]) -> float:
     """Share of ``a`` whose normalised text also occurs in ``b``; 0 for empty ``a``."""
     seen = {normalise_text(t) for t in b}
     return sum(normalise_text(t) in seen for t in a) / len(a) if a else 0.0
+
+
+def text_summary(
+    corpus: DatedCorpus, post_texts: Mapping[str, str], fc_texts: Mapping[str, str]
+) -> dict[str, object]:
+    """Text statistics of posts and fact-checks, and the share of identical pairs.
+
+    Args:
+        corpus: Corpus or slice whose items are summarised; missing texts count
+            as empty.
+        post_texts: Post id to text.
+        fc_texts: Fact-check id to text.
+    """
+    pairs = corpus.pairs
+    identical = sum(
+        normalise_text(post_texts.get(p.post_id, ""))
+        == normalise_text(fc_texts.get(p.fact_check_id, ""))
+        for p in pairs
+    )
+    return {
+        "posts": text_stats([post_texts.get(k, "") for k in corpus.posts]),
+        "fact_checks": text_stats([fc_texts.get(k, "") for k in corpus.fact_checks]),
+        "pair_identical_share": identical / len(pairs) if pairs else 0.0,
+    }
 
 
 def corpus_summary(

@@ -13,6 +13,7 @@ import platform
 import resource
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -24,12 +25,17 @@ from temporal_fact_checked_retrieval_eval.poc import did_interval, evaluate, sum
 SEEDS = (0, 1, 2)
 
 
-def _texts(path: Path, key: str, columns: tuple[str, ...]) -> dict[str, str]:
-    """Map an id column to the joined text of ``columns``."""
+def _texts(
+    path: Path,
+    key: str,
+    columns: tuple[str, ...],
+    parse: Callable[[str], str] = str,
+) -> dict[str, str]:
+    """Map an id column to the joined, ``parse``d text of ``columns``."""
     csv.field_size_limit(sys.maxsize)
     with path.open(newline="", encoding="utf-8") as handle:
         return {
-            row[key]: " ".join(row[c] for c in columns)
+            row[key]: " ".join(parse(row[c]) for c in columns)
             for row in csv.DictReader(handle)
         }
 
