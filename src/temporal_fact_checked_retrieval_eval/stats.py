@@ -41,6 +41,12 @@ def text_stats(texts: Sequence[str]) -> dict[str, float]:
     }
 
 
+def cross_overlap(a: Sequence[str], b: Sequence[str]) -> float:
+    """Share of ``a`` whose normalised text also occurs in ``b``; 0 for empty ``a``."""
+    seen = {normalise_text(t) for t in b}
+    return sum(normalise_text(t) in seen for t in a) / len(a) if a else 0.0
+
+
 def corpus_summary(
     corpus: DatedCorpus,
     *,

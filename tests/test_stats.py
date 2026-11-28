@@ -10,6 +10,7 @@ from temporal_fact_checked_retrieval_eval.dataset import (
 )
 from temporal_fact_checked_retrieval_eval.stats import (
     corpus_summary,
+    cross_overlap,
     normalise_text,
     text_stats,
 )
@@ -92,3 +93,10 @@ def test_text_stats_counts_lengths_and_duplicate_groups() -> None:
         "duplicate_groups": 2,
         "duplicated_texts": 4,
     }
+
+
+def test_cross_overlap_is_share_of_a_found_in_b_after_normalising() -> None:
+    a = ["x y", "z", "Q"]
+    b = ["X  y http://t.co/1", "w"]
+    assert cross_overlap(a, b) == 1 / 3
+    assert cross_overlap([], b) == 0.0
