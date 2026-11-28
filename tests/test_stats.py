@@ -110,6 +110,8 @@ def test_text_summary_covers_posts_fact_checks_and_identical_pairs() -> None:
         pairs=(GoldPair("p1", "f1"), GoldPair("p2", "f1")),
     )
     out = text_summary(corpus, {"p1": "Same TEXT", "p2": "other"}, {"f1": "same text"})
-    assert out["posts"]["count"] == 2
-    assert out["fact_checks"]["count"] == 1
+    assert out["post_text"]["count"] == 2
+    assert out["fact_check_text"]["count"] == 1
     assert out["pair_identical_share"] == 0.5
+    # merged into corpus_summary output, so its count keys must survive
+    assert not out.keys() & corpus_summary(corpus).keys()

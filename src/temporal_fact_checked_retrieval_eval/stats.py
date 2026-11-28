@@ -65,8 +65,10 @@ def text_summary(
         for p in pairs
     )
     return {
-        "posts": text_stats([post_texts.get(k, "") for k in corpus.posts]),
-        "fact_checks": text_stats([fc_texts.get(k, "") for k in corpus.fact_checks]),
+        "post_text": text_stats([post_texts.get(k, "") for k in corpus.posts]),
+        "fact_check_text": text_stats([
+            fc_texts.get(k, "") for k in corpus.fact_checks
+        ]),
         "pair_identical_share": identical / len(pairs) if pairs else 0.0,
     }
 

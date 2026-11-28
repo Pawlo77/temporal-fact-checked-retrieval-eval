@@ -72,7 +72,7 @@ Needed: length distributions, label distribution, duplicates, a leakage check, a
 - [x] **Step 5:** Extend `scripts/corpus_stats.py` to print the new numbers for v2 PL, v2 EN and SemEval-2025 Task 7 (the comparison dataset). Run it on `data/raw`; check that no text is printed.
 - [x] **Step 6:** `make check`.
 
-(2026-11-28: added `text_summary` (posts, fact-checks, identical-pair share) and `original_text` for SemEval tuple strings. `corpus_stats.py` was not run on real data because `data/raw` is not on this machine; run it before Task 3.)
+(2026-11-28: added `text_summary` (posts, fact-checks, identical-pair share) and `original_text` for SemEval tuple strings. First real-data run (2026-11-28) found the text keys overwriting the count keys; renamed to `post_text`/`fact_check_text` with a regression test. Output kept in the gitignored `data/processed/corpus_stats.json`.)
 
 ### Task 3: EDA section in the report (criterion 2.2)
 
