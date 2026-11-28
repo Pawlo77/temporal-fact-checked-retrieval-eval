@@ -1,0 +1,250 @@
+---
+title: "Phase 2 and core completion plan"
+type: plan
+domain: experiments
+parent: "[[temporal-fact-checked-retrieval-eval]]"
+status: draft
+created: 2026-11-28
+updated: 2026-11-28
+tags: [plan, report, experiments, phase2, phase3]
+related:
+  - "[[2026-10-27-temporal-retrieval-eval|Project plan]]"
+  - "[[2026-11-11-phase1-feedback-response|Phase 1 feedback response plan]]"
+  - "[[Course grading and report]]"
+---
+# Phase 2 and Core Completion Plan
+
+**Status:** draft
+
+**Goal:** Part 1 meets every Phase 2 criterion (2.1-2.9) and acceptance condition of [[Course grading and report]] with the code and numbers we already have. Part 2 then reaches the core of the [[2026-10-27-temporal-retrieval-eval|Project plan]]: 4 systems x 3 pools x 2 languages plus the Polish cross-lingual pool, in one results file with cluster-bootstrap intervals, and builds the analyses and the Phase 3 report from that file.
+
+**Architecture:** Part 1: small code changes first (one shared corpus slice, EDA statistics), then report sections that read their numbers from script output, then the rebuttal and the submission checks; it takes over the graded open steps of the [[2026-11-11-phase1-feedback-response|Phase 1 feedback response plan]]. Part 2: one results schema and one runner come first, so every system after that is just a new score function. The existing `evaluate_scores(corpus, score_fn, post_ids)` already separates scoring from pools, so systems stay plain callables (`post_id -> scores`); a class hierarchy of retrievers would add nothing. Gates from the Project plan decide what runs next; work that misses a gate is dropped.
+
+**Tech Stack:** Python 3.12 with uv; `dataset/adapter.py`, `protocols.py`, `poc.py`, `stats.py`; scripts `corpus_stats.py`, `poc_bm25.py`, `poc_dense.py`; `bm25s`, `sentence-transformers` (extra `dense`); EDEN GPU for dense runs; MLflow through the tracking helpers; LaTeX ACL 2015 (`latexmk -pdf` in `report/checkpoint_2/`).
+
+## Working rules
+
+- **Test after every step.** Code step: failing test first on the synthetic corpus, then the code, then `uv run pytest tests/<file>.py`. Report step: build the PDF with no undefined references. Run step: check the new rows in the results file (row count, no empty metrics, values in [0, 1]). End of each task: `make check`.
+- **KISS:** functions and callables by default; a dataclass for records; a class only for state with behaviour on it.
+- **DRY:** a block that already appears twice becomes one helper; reuse `corpus_summary`, `evaluate_scores` and `summarise` before writing new code; scripts only parse arguments and call the package.
+- **Performance:** encode each pool once and mask at search time; stream rows to the file instead of holding all runs in memory.
+- Every number in the report comes from script output. No post text and no id lists in git, logs or the results file; only counts are printed.
+- Keep this file current: tick a step when it is done and `make check` passed; record gate outcomes and decisions under their task.
+
+## Part 1: Phase 2 course requirements
+
+### Already met (recheck in Task 8)
+
+| Criterion | Where |
+|---|---|
+| 2.1 PoC with a first result | PoC table, Sec. 4 |
+| 2.5 Revised SOTA table | Table 1, Sec. 2 |
+| 2.8 Contribution table | `tab:contrib` |
+| LLM-use declaration, data statement | Sec. 7, Sec. 5 |
+
+### Task 1: One language slice for the corpus (refactor, enables Task 2)
+
+The monolingual slice is built three times: `stats.corpus_summary`, `scripts/poc_bm25.py` and `scripts/poc_dense.py`. It is behaviour on the corpus, so it belongs on `DatedCorpus`.
+
+**Files:**
+- Modify: `src/temporal_fact_checked_retrieval_eval/dataset/adapter.py`, `stats.py`, `scripts/poc_bm25.py`, `scripts/poc_dense.py`
+- Test: `tests/test_synthetic.py` or a new `tests/test_adapter.py`
+
+- [ ] **Step 1:** Test: `DatedCorpus.language_slice("pol")` keeps only Polish posts and fact-checks and the pairs between them, on the synthetic corpus. Run it; it fails.
+- [ ] **Step 2:** Add the method. Run the test; it passes.
+- [ ] **Step 3:** Replace the three copies with the method. Run `uv run pytest tests/test_stats.py tests/test_poc.py`; outputs unchanged.
+- [ ] **Step 4:** `make check`.
+
+### Task 2: EDA statistics (criterion 2.2)
+
+Needed: length distributions, label distribution, duplicates, a leakage check, a comparison with one other dataset.
+
+**Files:**
+- Modify: `src/temporal_fact_checked_retrieval_eval/stats.py`, `scripts/corpus_stats.py`
+- Test: `tests/test_stats.py`
+
+- [ ] **Step 1:** Text normalisation helper for duplicate checks: NFKC, lowercase, strip URLs and extra whitespace. Test it on a few hand-written strings, then implement.
+- [ ] **Step 2:** `text_stats(texts)`: count, token length median and p90, number of duplicate groups (texts sharing a normalised hash). Test on a tiny list with one known duplicate, then implement. One function serves posts and fact-checks (DRY).
+- [ ] **Step 3:** Leakage check `cross_overlap(a, b)`: share of texts in `a` whose normalised hash appears in `b`. Use it for (i) Polish vs English query posts and (ii) a post vs its own gold fact-check text. Test, then implement.
+- [ ] **Step 4:** Label distribution is already in `corpus_summary` (gold links per post, answerable share); reuse it, add nothing.
+- [ ] **Step 5:** Extend `scripts/corpus_stats.py` to print the new numbers for v2 PL, v2 EN and SemEval-2025 Task 7 (the comparison dataset). Run it on `data/raw`; check that no text is printed.
+- [ ] **Step 6:** `make check`.
+
+### Task 3: EDA section in the report (criterion 2.2)
+
+- [ ] **Step 1:** Table in Sec. 3: rows = posts, fact-checks, token length median/p90, duplicate groups, gold per post, answerable share; columns = v2 PL, v2 EN, ST7. Build the PDF.
+- [ ] **Step 2:** Two or three sentences: what duplicates and leakage mean for the random pool, and how ST7 differs. Build the PDF.
+- [ ] **Step 3 (optional):** Length histogram through `plotting.py` (`apply_style`, `savefig`) into `report/figures/`. Build the PDF.
+
+### Task 4: Experiment plan and settings (criterion 2.3)
+
+Needed: baselines from at least two method classes, hyperparameters, splits, measures.
+
+- [ ] **Step 1:** Read the settings from the code, not from memory: bm25s defaults and tokenizer (`poc.tokenize`), e5 and mmlw prefixes, max length and batch size (`scripts/poc_dense.py`), seeds (`SEEDS`).
+- [ ] **Step 2:** Table in Sec. 4: system | method class | model id | settings. Rows: BM25 (lexical), multilingual-e5-large and mmlw-retrieval-roberta-large (dense bi-encoders), bge-reranker-v2-m3 (cross-encoder, marked planned). Build the PDF.
+- [ ] **Step 3:** One paragraph on splits: random, strict causal and size-matched pools on one query set; margins 0, 1, 7 days; Polish and English. Build the PDF.
+- [ ] **Step 4:** One paragraph on measures: S@10 primary, MRR; unconditional and answerable-only; bootstrap intervals, permutation p-values, PL-EN difference-in-differences. Build the PDF.
+
+### Task 5: Runtime and memory (criterion 2.7)
+
+- [ ] **Step 1:** Collect wall time and peak memory from the JSON the PoC scripts already print; rerun a script only where its numbers were not kept.
+- [ ] **Step 2:** Replace the runtime sentence in Sec. 4 with a table: system | language | queries | wall time | peak memory | hardware. Unrun systems are marked "not yet run". Build the PDF.
+
+### Task 6: Reproducible README (criterion 2.6)
+
+- [ ] **Step 1:** Replace the stale README lines ("no experiments") with a section "Reproduce the BM25 result": data access request, where the files go under `data/raw/`, `uv sync`, `uv run python scripts/poc_bm25.py data/raw pol`, expected S@10 and runtime.
+- [ ] **Step 2:** Test: follow the README on a fresh clone in a temporary folder; the printed S@10 matches the report. Fix the README until it does.
+- [ ] **Step 3:** Read the layout rules of `github.com/grant-TraDA/NLP-2026W`; prepare the merge request content (code under GPL v3, no data, no id lists). The team opens it.
+- [ ] **Step 4:** `make check`.
+
+### Task 7: Rebuttal completion (criterion 2.4)
+
+A restated remark scores 0; every row quotes the remark, answers it and names the place in the report.
+
+**Files:**
+- Modify: `report/checkpoint_2/rebuttal.tex`
+
+- [ ] **Step 1:** Add every question received at the 25 Nov Q&A as a row. Build the PDF.
+- [ ] **Step 2:** Add the supervisor meeting remarks, or one row stating the meeting did not take place. Build the PDF.
+- [ ] **Step 3:** Update the F29 row to the true state: which systems ran under the three pools, which are planned. Build the PDF.
+- [ ] **Step 4:** Test: for every row, open the cited section and confirm it says what the row claims; fix rows that do not match.
+
+### Task 8: Consistency pass
+
+- [ ] **Step 1:** RQ4 is "future work" in Sec. 1; make Sec. 4 and the rebuttal say the same.
+- [ ] **Step 2:** Add the PoC-stage rows still missing from the SOTA table.
+- [ ] **Step 3:** Update the contribution table for the Phase 2 work; check each named task against `git log --format=%an`.
+- [ ] **Step 4:** Resolve the folder-name TODO in `report.tex` with the author order used at Milestone 1.
+- [ ] **Step 5:** Build the PDF; check the ACL 2015 template and page count; `make check`.
+
+### Task 9: Submission checks
+
+- [ ] **Step 1:** Acceptance checklist: contribution table, LLM declaration, ACL 2015 template, PDF and LaTeX sources, merge request link in the report, folder named `surname_surname_surname_surname` in the Milestone 1 order (a wrong name means the submission is not accepted).
+- [ ] **Step 2:** Final `make check` and both PDFs rebuilt from a clean `latexmk -C`.
+- [ ] **Step 3:** Tick the finished boxes of the [[2026-11-11-phase1-feedback-response|Phase 1 feedback response plan]] and set its status to `superseded by 2026-11-28-phase2-and-core.md`.
+
+## Part 2: Core completion
+
+Uses `DatedCorpus.language_slice` from Part 1, Task 1.
+
+### Task 1: Results schema and writer
+
+**Files:**
+- Modify: `src/temporal_fact_checked_retrieval_eval/poc.py`
+- Test: `tests/test_poc.py`
+
+- [ ] **Step 1:** Test: a `ResultRow` dataclass (system, model id, language, pool, margin days, query set, n queries, S@10, MRR, answerable-only flag, seed, git commit) written by `append_results(rows, path)` to CSV and read back unchanged; a second call appends without a second header. Run; it fails.
+- [ ] **Step 2:** Implement the dataclass and the writer with the stdlib `csv` module. Run the test.
+- [ ] **Step 3:** Test: `summarise` output converts to `ResultRow`s, one per pool and answerable flag. Implement the conversion. Run the test.
+- [ ] **Step 4:** `make check`.
+
+### Task 2: One runner for all systems
+
+`poc_bm25.py` and `poc_dense.py` repeat the loop over languages, seeds, timing and peak memory.
+
+**Files:**
+- Modify: `src/temporal_fact_checked_retrieval_eval/poc.py`, both PoC scripts
+- Test: `tests/test_poc.py`
+
+- [ ] **Step 1:** Test: `run_system(corpus, score_fn, post_ids, seeds)` on the synthetic corpus returns the per-seed rows and the wall time and peak memory. Run; it fails.
+- [ ] **Step 2:** Move the shared loop out of the scripts into `run_system`. Run the test.
+- [ ] **Step 3:** Rewrite both scripts as: load corpus, slice by language, build `score_fn`, call `run_system`, `append_results`. Run each script on a 200-query sample (`pol:200`) and compare with the numbers before the change.
+- [ ] **Step 4:** Backfill BM25, e5 and mmlw Polish rows into the results file. Check the rows reproduce the PoC table.
+- [ ] **Step 5:** `make check`.
+
+### Task 3: Margin parameter
+
+The causal mask is `fact_check_time < post_time`; the analysis needs margins of 1 and 7 days too.
+
+- [ ] **Step 1:** Test: with `margin_days=1`, a fact-check 12 hours before the post leaves the causal pool. Run; it fails.
+- [ ] **Step 2:** Add `margin_days: int = 0` to `evaluate_scores` and pass it through `run_system`. Run the test and `tests/test_protocols.py` (pools stay monotone in the cutoff).
+- [ ] **Step 3:** `make check`.
+
+### Task 4: Date audit
+
+Decides whether the Polish result survives the margin.
+
+- [ ] **Step 1:** Script that samples 100 Polish and 100 English gold pairs with a fixed seed and writes their URLs to a gitignored file for manual checking. Test the sampler on the synthetic corpus (fixed seed gives the same sample).
+- [ ] **Step 2:** Check the dates by hand against the live pages; record agreement and lag in the gitignored file.
+- [ ] **Step 3:** Report aggregates only: agreement rate, median lag, share of mixed earlier-and-later gold, posts per gold fact-check (needed for the cluster bootstrap).
+- [ ] **Step 4:** Apply the Project plan answerability gate (Polish answerable at least 150: PL-EN difference-in-differences stays the headline; margin sensitivity is descriptive).
+
+### Task 5: EDEN setup
+
+Reference: [[EDEN guide]]. Everything here runs on the login node except the test job.
+
+- [x] **Step 1:** SSH login without a password ([[EDEN guide]], Login), once per machine:
+  1. `ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_mini` with a passphrase.
+  2. `~/.ssh/config` with hosts `mini` (faculty login, which may differ from the EDEN one, e.g. surname + first initial) and `eden` (EDEN login, `ProxyJump mini`), both with `IdentityFile`, `AddKeysToAgent yes`, `UseKeychain yes`.
+  3. `ssh-add --apple-use-keychain ~/.ssh/id_ed25519_mini`.
+  4. `ssh mini` once with the faculty password (3 failed logins lock the account), then `ssh-copy-id -i ~/.ssh/id_ed25519_mini mini` and `... eden` (EDEN password from the one-time link).
+  5. Test: `ssh -o BatchMode=yes eden hostname` prints `eden` with no prompt.
+- [ ] **Step 1b:** Before sizing any job, check what the account can use now (read-only, nothing submitted): `sinfo` (partitions and time limits), `sfree` (free CPUs, GPUs, memory), `sinfo -N -o "%N %P %G"` (GPU type per node), `sacctmgr show assoc user=$USER` (accounts and QOS), `sacctmgr show qos` (limits). Resources change, so never copy these numbers into the plan.
+- [ ] **Step 2:** Get written approval to copy MultiClaim to EDEN from the team (Zenodo terms), the supervisor and the HPC admin; the admin's e-mail says EDEN data must be treated as public, so a "no" is likely. Record the answer in the data statement. No approval: dense runs stay on the laptop with English sampled (`eng:3000`), and EDEN runs only the synthetic corpus tests.
+- [ ] **Step 3:** Build the Apptainer image from `apptainer.def` and pre-download the three models into a shared cache (`HF_HOME` under `/home2`). Test: `apptainer exec` imports the package and loads each model offline.
+- [ ] **Step 4:** One parametrised sbatch script in `scripts/` (system, language, sample) that binds `data/`, sets `--time`, `--mem`, `--gres=gpu:1` and writes `slurm_logs/%x-%j.log`. Test: a `pol:200` BM25 job gives the same rows as the laptop run.
+- [ ] **Step 5:** Measure a `pol:200` e5 job (`sacct` for time and memory) and size the full requests from it.
+- [ ] **Step 6:** `make check`.
+
+### Task 6: Missing systems
+
+Each new system is only a new `score_fn`; the runner and pools stay unchanged.
+
+- [ ] **Step 1:** mmlw English on EDEN with `poc_dense.py`. Check the rows.
+- [ ] **Step 2:** Test: a reranker `score_fn` that wraps a first-stage `score_fn`, rescores its top 100 with a cross-encoder and leaves the rest below them; use a stub cross-encoder on the synthetic corpus. Run; it fails.
+- [ ] **Step 3:** Implement the wrapper with `sentence_transformers.CrossEncoder` (`BAAI/bge-reranker-v2-m3`). Run the test.
+- [ ] **Step 4:** Run the reranker over e5 for Polish and English on EDEN (only after Task 5, Step 2). Check the rows.
+- [ ] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
+
+### Task 7: Cross-lingual causal pool
+
+No new pool code: the cross-lingual pool is the causal pool of a corpus with Polish posts and Polish plus English fact-checks.
+
+- [ ] **Step 1:** Test: `DatedCorpus` with Polish posts and all PL+EN fact-checks gives a causal pool that contains English fact-checks dated before the post and none after. Run; make it pass (extend `language_slice` with a fact-check language set only if needed).
+- [ ] **Step 2:** Run the 4 systems with pool label `cross_lingual_causal`. Check the rows.
+- [ ] **Step 3:** `make check`.
+
+### Task 8: Core analysis
+
+**Files:**
+- Modify: `src/temporal_fact_checked_retrieval_eval/poc.py` or `stats.py` (next to `did_interval` and `paired_permutation_p`)
+- Test: `tests/test_poc.py`
+
+- [ ] **Step 1:** Test: cluster bootstrap resamples gold fact-check clusters, not posts; on a synthetic case with two identical clusters the interval is wider than the post-level one. Implement; run the test.
+- [ ] **Step 2:** Test: Holm correction on known p-values against a hand-computed answer. Implement; run the test.
+- [ ] **Step 3:** Test: gap decomposition, where the random-to-causal gap equals answerability part plus ranking part on a synthetic case. Implement; run the test.
+- [ ] **Step 4:** Results tables from the results file: unconditional and answerable-only kept apart. Check against the PoC numbers.
+- [ ] **Step 5:** `make check`. Gate: core complete (4 systems x 3 protocols x 2 languages with cluster-bootstrap intervals, plus the cross-lingual pool); if not, all later tasks stop.
+
+### Task 9: Failure coding and judge validation
+
+- [ ] **Step 1:** Script that samples 50 queries passing under random and failing under causal (fixed seed) into a gitignored annotation sheet; test the sampler on the synthetic corpus.
+- [ ] **Step 2:** Two annotators code the sheet with the codebook; compute Cohen's kappa with a tested helper. Errors are reported in aggregate only.
+- [ ] **Step 3:** Judge validation on AMC-16K if it has arrived; otherwise the sibling labels are reported as unvalidated.
+
+### Task 10: Ranking reversal and venue decision
+
+- [ ] **Step 1:** Test: Kendall tau with a bootstrap interval on two known rankings. Implement; run the test.
+- [ ] **Step 2:** Rank the 4 systems under random and causal; list every pairwise reversal with its significance and whether the best system changes.
+- [ ] **Step 3:** Apply the Project plan venue rule and record the decision in this plan. `make check`.
+
+### Task 11: Release check
+
+- [ ] **Step 1:** Test: a check that fails when a tracked file contains post text or id lists (scan the git index for columns or values from the raw data). Run it on the repository.
+- [ ] **Step 2:** Licence table for datasets, models and tools.
+- [ ] **Step 3:** Update the stale project note `knowledge/temporal-fact-checked-retrieval-eval.md` and the Project plan status.
+
+### Task 12: Core+ (only if the core gate held and GPU time is confirmed)
+
+- [ ] **Step 1:** LLM-scale reranking over one shared first-stage list, as one more `score_fn` wrapper (Part 2, Task 6 pattern).
+- [ ] **Step 2:** RQ4 only if Step 1 finished; unfinished work is reported as exploratory.
+
+The extended tier of the Project plan (Task 5 there) stays out of this plan.
+
+### Task 13: Phase 3 report
+
+- [ ] **Step 1:** Results section from the results file only: three runs with spread for the main comparison, measurement procedures, metric choice for rare positives. Build the PDF.
+- [ ] **Step 2:** At least 20 classified errors with counts (from Part 2, Task 9), limitations each with its consequence, self-contained captions. Build the PDF.
+- [ ] **Step 3:** Reproducibility checklist (`reproducibility-checklist.tex`): seeds, versions, commands, runtime and memory. Test: rerun one command from it and match the reported number.
+- [ ] **Step 4:** Rebuttal updated for every review and Q&A question since Phase 2. Build the PDF.
+- [ ] **Step 5:** `make check`; final PDFs from a clean build.
