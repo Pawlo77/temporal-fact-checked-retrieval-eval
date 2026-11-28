@@ -197,6 +197,31 @@ Failure annotations & 50 queries (25 PL, 25 EN) & one code per newly failing que
 }
 \end{table*}
 
+\begin{table}[!t]
+\centering
+\caption{Exploratory statistics of the monolingual slices, measured with \texttt{scripts/corpus\_stats.py}. Tokens are word tokens of the normalised text (Unicode NFKC, case-folded, URLs removed); SemEval texts are the original-language field. Duplicates share a normalised text. Answerable: a gold fact-check predates the post by more than the margin.}
+\label{tab:eda}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{MultiClaim v2} & \multicolumn{2}{c}{SemEval-2025 T7 test} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+& PL & EN & PL & EN \\
+\midrule
+Posts & 1,406 & 24,004 & 499 & 497 \\
+Fact-checks & 9,044 & 166,430 & 8,796 & 145,287 \\
+Post tokens, median / p90 & 32 / 152 & 26 / 120 & 33 / 134 & 25 / 133 \\
+FC tokens, median / p90 & 28 / 46 & 27 / 47 & 27 / 45 & 27 / 49 \\
+Duplicated posts (groups) & 11 (4) & 238 (97) & 0 & 0 \\
+Duplicated FC (groups) & 6 (3) & 468 (234) & 6 (3) & 294 (147) \\
+Gold FC per post, mean & 1.13 & 1.26 & 1.13 & 1.48 \\
+Answerable posts, 0 / 1 / 7 d & 11.1 / 1.0 / 0.7\% & 10.5 / 4.7 / 2.5\% & 6.6 / 1.6 / 1.2\% & 14.5 / 6.8 / 3.6\% \\
+Identical post--FC pairs & 0\% & 0\% & 0\% & 0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Concept, methodology and work plan}
 \label{sec:plan}
 \paragraph{Pipeline.}

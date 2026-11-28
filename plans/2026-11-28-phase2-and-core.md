@@ -76,7 +76,7 @@ Needed: length distributions, label distribution, duplicates, a leakage check, a
 
 ### Task 3: EDA section in the report (criterion 2.2)
 
-- [ ] **Step 1:** Table in Sec. 3: rows = posts, fact-checks, token length median/p90, duplicate groups, gold per post, answerable share; columns = v2 PL, v2 EN, ST7. Build the PDF.
+- [x] **Step 1:** Table in Sec. 3: rows = posts, fact-checks, token length median/p90, duplicate groups, gold per post, answerable share; columns = v2 PL, v2 EN, ST7. Build the PDF.
 - [ ] **Step 2:** Two or three sentences: what duplicates and leakage mean for the random pool, and how ST7 differs. Build the PDF.
 - [ ] **Step 3 (optional):** Length histogram through `plotting.py` (`apply_style`, `savefig`) into `report/figures/`. Build the PDF.
 
