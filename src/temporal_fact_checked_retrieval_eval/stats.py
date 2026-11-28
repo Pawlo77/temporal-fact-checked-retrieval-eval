@@ -3,10 +3,14 @@
 import re
 import unicodedata
 from collections import Counter
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 from statistics import median
 
+import numpy as np
+
 from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus, earliest_time
+from temporal_fact_checked_retrieval_eval.poc import tokenize
 
 _URL = re.compile(r"(?:https?://|www\.)\S+")
 """URLs differ between reposts of one text, so they are dropped before hashing."""
@@ -16,6 +20,25 @@ def normalise_text(text: str) -> str:
     """Fold width and case, drop URLs and collapse whitespace, for duplicate checks."""
     text = _URL.sub(" ", unicodedata.normalize("NFKC", text).casefold())
     return " ".join(text.split())
+
+
+def text_stats(texts: Sequence[str]) -> dict[str, float]:
+    """Count, token length (median, p90) and duplicates of normalised ``texts``.
+
+    Returns:
+        ``duplicate_groups``: normalised texts that occur more than once;
+        ``duplicated_texts``: texts in those groups.
+    """
+    normalised = [normalise_text(t) for t in texts]
+    lengths = [len(tokenize(t)) for t in normalised]
+    repeats = [n for n in Counter(normalised).values() if n > 1]
+    return {
+        "count": len(texts),
+        "tokens_median": float(np.median(lengths)),
+        "tokens_p90": float(np.percentile(lengths, 90)),
+        "duplicate_groups": len(repeats),
+        "duplicated_texts": sum(repeats),
+    }
 
 
 def corpus_summary(

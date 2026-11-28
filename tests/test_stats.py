@@ -8,7 +8,11 @@ from temporal_fact_checked_retrieval_eval.dataset import (
     GoldPair,
     Post,
 )
-from temporal_fact_checked_retrieval_eval.stats import corpus_summary, normalise_text
+from temporal_fact_checked_retrieval_eval.stats import (
+    corpus_summary,
+    normalise_text,
+    text_stats,
+)
 
 
 def _corpus() -> DatedCorpus:
@@ -77,3 +81,14 @@ def test_normalise_text_makes_reposts_equal() -> None:
     a = "Fake news www.example.com/x  about 5G"
     b = "fake NEWS about 5g http://other.org"
     assert normalise_text(a) == normalise_text(b)
+
+
+def test_text_stats_counts_lengths_and_duplicate_groups() -> None:
+    texts = ["a b c", "A  b c http://x.io", "d e", "f", "d e"]
+    assert text_stats(texts) == {
+        "count": 5,
+        "tokens_median": 2.0,
+        "tokens_p90": 3.0,
+        "duplicate_groups": 2,
+        "duplicated_texts": 4,
+    }
