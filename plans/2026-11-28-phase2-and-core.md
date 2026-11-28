@@ -3,7 +3,7 @@ title: "Phase 2 and core completion plan"
 type: plan
 domain: experiments
 parent: "[[temporal-fact-checked-retrieval-eval]]"
-status: draft
+status: in progress
 created: 2026-11-28
 updated: 2026-11-28
 tags: [plan, report, experiments, phase2, phase3]
@@ -14,7 +14,7 @@ related:
 ---
 # Phase 2 and Core Completion Plan
 
-**Status:** draft
+**Status:** in progress
 
 **Goal:** Part 1 meets every Phase 2 criterion (2.1-2.9) and acceptance condition of [[Course grading and report]] with the code and numbers we already have. Part 2 then reaches the core of the [[2026-10-27-temporal-retrieval-eval|Project plan]]: 4 systems x 3 pools x 2 languages plus the Polish cross-lingual pool, in one results file with cluster-bootstrap intervals, and builds the analyses and the Phase 3 report from that file.
 
@@ -50,10 +50,12 @@ The monolingual slice is built three times: `stats.corpus_summary`, `scripts/poc
 - Modify: `src/temporal_fact_checked_retrieval_eval/dataset/adapter.py`, `stats.py`, `scripts/poc_bm25.py`, `scripts/poc_dense.py`
 - Test: `tests/test_synthetic.py` or a new `tests/test_adapter.py`
 
-- [ ] **Step 1:** Test: `DatedCorpus.language_slice("pol")` keeps only Polish posts and fact-checks and the pairs between them, on the synthetic corpus. Run it; it fails.
-- [ ] **Step 2:** Add the method. Run the test; it passes.
-- [ ] **Step 3:** Replace the three copies with the method. Run `uv run pytest tests/test_stats.py tests/test_poc.py`; outputs unchanged.
-- [ ] **Step 4:** `make check`.
+- [x] **Step 1:** Test: `DatedCorpus.language_slice("pol")` keeps only Polish posts and fact-checks and the pairs between them, on the synthetic corpus. Run it; it fails.
+- [x] **Step 2:** Add the method. Run the test; it passes.
+- [x] **Step 3:** Replace the three copies with the method. Run `uv run pytest tests/test_stats.py tests/test_poc.py`; outputs unchanged.
+- [x] **Step 4:** `make check`.
+
+(2026-11-28: done with `tests/test_adapter.py`; the two PoC scripts were not rerun on real data because `data/raw` is not on this machine, so their numbers are checked at the next real run.)
 
 ### Task 2: EDA statistics (criterion 2.2)
 

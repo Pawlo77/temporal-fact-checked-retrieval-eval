@@ -18,7 +18,6 @@ from typing import Any
 
 import numpy as np
 
-from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus
 from temporal_fact_checked_retrieval_eval.dataset.multiclaim import load_multiclaim
 from temporal_fact_checked_retrieval_eval.poc import did_interval, evaluate, summarise
 
@@ -52,13 +51,8 @@ def main(root: Path, languages: list[str]) -> None:
     }
     for spec in languages:
         lang, _, size = spec.partition(":")
-        posts = {k: p for k, p in corpus.posts.items() if p.language == lang}
-        fcs = {k: f for k, f in corpus.fact_checks.items() if f.language == lang}
-        pairs = tuple(
-            p for p in corpus.pairs if p.post_id in posts and p.fact_check_id in fcs
-        )
-        sub = DatedCorpus(posts=posts, fact_checks=fcs, pairs=pairs)
-        queries = sorted({p.post_id for p in pairs})
+        sub = corpus.language_slice(lang)
+        queries = sorted({p.post_id for p in sub.pairs})
         if size:
             pick = np.random.default_rng(0).choice(
                 len(queries), int(size), replace=False
@@ -73,7 +67,7 @@ def main(root: Path, languages: list[str]) -> None:
         runs = [summarise(rows[seed]) for seed in SEEDS]
         out[spec] = {
             "queries": len(queries),
-            "pool": len(fcs),
+            "pool": len(sub.fact_checks),
             "seconds": round(time.perf_counter() - start, 1),
             "runs": runs,
         }

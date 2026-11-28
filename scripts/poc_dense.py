@@ -18,7 +18,6 @@ import numpy as np
 from poc_bm25 import _texts
 from sentence_transformers import SentenceTransformer
 
-from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus
 from temporal_fact_checked_retrieval_eval.dataset.multiclaim import load_multiclaim
 from temporal_fact_checked_retrieval_eval.poc import (
     did_interval,
@@ -49,19 +48,14 @@ def main(model_key: str, root: Path, languages: list[str]) -> None:
     by_lang: dict[str, list[dict[str, Any]]] = {}
     for spec in languages:
         lang, _, size = spec.partition(":")
-        posts = {k: p for k, p in corpus.posts.items() if p.language == lang}
-        fcs = {k: f for k, f in corpus.fact_checks.items() if f.language == lang}
-        pairs = tuple(
-            p for p in corpus.pairs if p.post_id in posts and p.fact_check_id in fcs
-        )
-        sub = DatedCorpus(posts=posts, fact_checks=fcs, pairs=pairs)
-        queries = sorted({p.post_id for p in pairs})
+        sub = corpus.language_slice(lang)
+        queries = sorted({p.post_id for p in sub.pairs})
         if size:
             pick = np.random.default_rng(0).choice(len(queries), int(size), False)
             queries = [queries[i] for i in sorted(pick)]
         start = time.perf_counter()
         fc_emb = model.encode(
-            [passage_prefix + fc_texts[f] for f in fcs],
+            [passage_prefix + fc_texts[f] for f in sub.fact_checks],
             batch_size=128,
             normalize_embeddings=True,
             show_progress_bar=False,
@@ -82,7 +76,7 @@ def main(model_key: str, root: Path, languages: list[str]) -> None:
         by_lang[lang] = rows[SEEDS[0]]
         out[spec] = {
             "queries": len(queries),
-            "pool": len(fcs),
+            "pool": len(sub.fact_checks),
             "seconds": round(time.perf_counter() - start, 1),
             "runs": [summarise(rows[seed]) for seed in SEEDS],
         }

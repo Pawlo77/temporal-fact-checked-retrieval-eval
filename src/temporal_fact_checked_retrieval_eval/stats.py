@@ -28,11 +28,8 @@ def corpus_summary(
         margin (``_m<days>`` keys). Posts with no pair are excluded from the
         answerable post share.
     """
-    posts = {k: p for k, p in corpus.posts.items() if language in (None, p.language)}
-    fcs = {
-        k: f for k, f in corpus.fact_checks.items() if language in (None, f.language)
-    }
-    pairs = [p for p in corpus.pairs if p.post_id in posts and p.fact_check_id in fcs]
+    sub = corpus if language is None else corpus.language_slice(language)
+    posts, fcs, pairs = sub.posts, sub.fact_checks, sub.pairs
     per_post = Counter(p.post_id for p in pairs)
     timed: list[tuple[str, datetime, datetime]] = []
     for p in pairs:
