@@ -327,9 +327,18 @@ All retrieval scores so far use margin 0; for margins of 1 and 7 days only the a
 
 \paragraph{Dates and ties.}
 A fact-check or post may carry several dated instances, so we take the earliest instance, at full second precision, as its time; $P(q)$ uses the strict inequality $t_f<t_q$ (margin 0), so a fact-check enters only if it was published earlier, ties are excluded, and a same-day fact-check published earlier counts.
-Sensitivity runs shrink the pool by margins of 1 and 7 days ($t_f<t_q-m$) and use a conservative and a liberal bound (latest vs earliest instance); we report the answerable rate and headline scores under both, and the share of queries whose pool membership flips.
-100 dates per language are checked against live URLs; undated posts are dropped and counted.
-A post whose only earlier debunk is missing from the corpus counts as unanswerable; we count such cases and report them as a source of false failures.
+Planned sensitivity runs will shrink the pool by margins of 1 and 7 days ($t_f<t_q-m$) and use a conservative and a liberal bound (latest vs earliest instance), reporting headline scores and the share of queries whose pool membership flips; so far only the answerable counts under the margins are measured.
+An audit of 100 dates per language against live URLs is planned and not yet done; undated posts are dropped and counted.
+A post whose only earlier debunk is missing from the corpus counts as unanswerable; the planned failure coding has a missing-label code for such cases.
+
+\paragraph{Points from the mid-term Q\&A.}
+Counts below are from \texttt{scripts/qa\_stats.py}.
+With gold in any language, 161, 20 and 15 Polish and 2,631, 1,111 and 584 English posts are answerable at margins of 0, 1 and 7 days, so about nine in ten Polish cases depend on sub-day timing and any Polish result on answerable queries with a margin is descriptive.
+Only 6 Polish posts have an earlier English gold fact-check, so labelled English debunks rescue few posts; unlabelled ones are not measured.
+Word overlap between post and gold of at least 0.5 (Jaccard, claim and title) occurs in 9.4\% of Polish and 2.6\% of English later or same-day pairs; quotes are not removed.
+The corpus holds one text snapshot per fact-check, so a claim or title edited after the post cannot be detected.
+Encoder pretraining may include the fact-checks, and no check after the model release date is run.
+Success at 10 is kept for comparability with published results; Success at 5 is not reported.
 
 \paragraph{Metrics.}
 Chosen before results (MultiClaim / SemEval-2025 convention~\cite{pikuliak2023multilingual,peng2025semeval}).

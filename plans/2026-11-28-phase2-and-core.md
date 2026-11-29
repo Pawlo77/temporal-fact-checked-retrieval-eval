@@ -112,10 +112,12 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 **Files:**
 - Modify: `report/checkpoint_2/rebuttal.tex`
 
-- [ ] **Step 1:** Add every question received at the 25 Nov Q&A as a row. Build the PDF.
-- [ ] **Step 2:** Add the supervisor meeting remarks, or one row stating the meeting did not take place. Build the PDF.
-- [ ] **Step 3:** Update the F29 row to the true state: which systems ran under the three pools, which are planned. Build the PDF.
+- [x] **Step 1:** Add every question received at the 25 Nov Q&A as a row. Build the PDF.
+- [x] **Step 2:** Add the supervisor meeting remarks, or one row stating the meeting did not take place. Build the PDF.
+- [x] **Step 3:** Update the F29 row to the true state: which systems ran under the three pools, which are planned. Build the PDF.
 - [ ] **Step 4:** Test: for every row, open the cited section and confirm it says what the row claims; fix rows that do not match.
+
+(2026-11-29: rows S1 and M1-M12 added from the written comments under the mid-term video; questions asked aloud on 25 Nov were not recorded and are not included. Replies M7, M10 and M12 under the video differ from the code; the rows follow the code. Counts: `scripts/qa_stats.py`.)
 
 ### Task 8: Consistency pass
 
