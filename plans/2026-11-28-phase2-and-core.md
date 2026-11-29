@@ -77,8 +77,10 @@ Needed: length distributions, label distribution, duplicates, a leakage check, a
 ### Task 3: EDA section in the report (criterion 2.2)
 
 - [x] **Step 1:** Table in Sec. 3: rows = posts, fact-checks, token length median/p90, duplicate groups, gold per post, answerable share; columns = v2 PL, v2 EN, ST7. Build the PDF.
-- [ ] **Step 2:** Two or three sentences: what duplicates and leakage mean for the random pool, and how ST7 differs. Build the PDF.
+- [x] **Step 2:** Two or three sentences: what duplicates and leakage mean for the random pool, and how ST7 differs. Build the PDF.
 - [ ] **Step 3 (optional):** Length histogram through `plotting.py` (`apply_style`, `savefig`) into `report/figures/`. Build the PDF.
+
+(2026-11-29: `pair_identical_share` compares a post with claim and title joined, so its 0% is an artefact; its table row was removed. Claim only: 37/1,550 PL and 29/28,533 EN pairs identical. All 8,276 SemEval test posts occur verbatim in v2. Both measured with a one-off script: move them into `corpus_stats.py`, with tests, before submission.)
 
 ### Task 4: Experiment plan and settings (criterion 2.3)
 

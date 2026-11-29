@@ -197,7 +197,13 @@ Failure annotations & 50 queries (25 PL, 25 EN) & one code per newly failing que
 }
 \end{table*}
 
-\begin{table}[!t]
+Table~\ref{tab:eda} compares the monolingual v2 slices with the SemEval-2025 test set.
+Verbatim duplicates are rare: under 1\% of posts (0.78\% Polish, 0.99\% English in v2) and at most 0.28\% of fact-checks share a normalised text.
+Some posts repeat the claim of their gold fact-check verbatim: 37 of 1,550 Polish pairs (2.4\%) and 29 of 28,533 English pairs (0.1\%), so copied text makes part of the Polish retrieval task trivial; paraphrased copies are not detected by this check.
+All 8,276 SemEval test posts also occur verbatim in v2, so SemEval is an overlapping comparison set, not an independent one, and must not serve as held-out data for anything tuned on v2.
+SemEval posts have similar lengths and no duplicates, but only 33 Polish and 72 English test posts are answerable at margin 0, too few for a causal comparison on that set.
+
+\begin{table*}[!t]
 \centering
 \caption{Exploratory statistics of the monolingual slices, measured with \texttt{scripts/corpus\_stats.py}. Tokens are word tokens of the normalised text (Unicode NFKC, case-folded, URLs removed); SemEval texts are the original-language field. Duplicates share a normalised text. Answerable: a gold fact-check predates the post by more than the margin.}
 \label{tab:eda}
@@ -217,10 +223,9 @@ Duplicated posts (groups) & 11 (4) & 238 (97) & 0 & 0 \\
 Duplicated FC (groups) & 6 (3) & 468 (234) & 6 (3) & 294 (147) \\
 Gold FC per post, mean & 1.13 & 1.26 & 1.13 & 1.48 \\
 Answerable posts, 0 / 1 / 7 d & 11.1 / 1.0 / 0.7\% & 10.5 / 4.7 / 2.5\% & 6.6 / 1.6 / 1.2\% & 14.5 / 6.8 / 3.6\% \\
-Identical post--FC pairs & 0\% & 0\% & 0\% & 0\% \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
 \section{Concept, methodology and work plan}
 \label{sec:plan}
