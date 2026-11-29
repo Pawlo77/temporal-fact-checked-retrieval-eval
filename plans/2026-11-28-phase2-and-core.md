@@ -137,7 +137,7 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 
 - [ ] **Step 1:** Acceptance checklist: contribution table, LLM declaration, ACL 2015 template, PDF and LaTeX sources, merge request link in the report, folder named `surname_surname_surname_surname` in the Milestone 1 order (a wrong name means the submission is not accepted).
 - [ ] **Step 2:** Final `make check` and both PDFs rebuilt from a clean `latexmk -C`.
-- [ ] **Step 3:** Tick the finished boxes of the [[2026-11-11-phase1-feedback-response|Phase 1 feedback response plan]] and set its status to `superseded by 2026-11-28-phase2-and-core.md`.
+- [x] **Step 3:** Tick the finished boxes of the [[2026-11-11-phase1-feedback-response|Phase 1 feedback response plan]] and set its status to `superseded by 2026-11-28-phase2-and-core.md`.
 
 ## Part 2: Core completion
 

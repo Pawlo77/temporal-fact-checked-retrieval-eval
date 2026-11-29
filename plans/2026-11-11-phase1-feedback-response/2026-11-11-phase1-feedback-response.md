@@ -3,9 +3,9 @@ title: "Phase 1 feedback response plan"
 type: plan
 domain: vault
 parent: "[[temporal-fact-checked-retrieval-eval]]"
-status: draft
+status: superseded
 created: 2026-11-11
-updated: 2026-11-13
+updated: 2026-11-29
 tags: [plan, feedback, report, phase2]
 related:
   - "[[Phase 1 feedback]]"
@@ -15,7 +15,7 @@ related:
 ---
 # Phase 1 Feedback Response Plan
 
-**Status:** draft
+**Status:** superseded by 2026-11-28-phase2-and-core.md
 
 **Goal:** Answer every point of [[Phase 1 feedback]] (F1-F30, Q1-Q2) with a verified fix in `report/checkpoint_2/`, a rebuttal (criterion 2.4) and an extended SOTA table (2.5), submitted with Phase 2 on 2.12. The mandatory fixes F24 and F25 come first.
 
@@ -24,6 +24,8 @@ related:
 **Tech Stack:** Obsidian notes (skills `paper-notes`, `literature-search`); Python 3.12 with uv on EDEN for counts, logged to MLflow; LaTeX ACL 2015 (skill `latex-papers`); `make check`, `make vault-check`.
 
 Owners: PP = Paweł Pozorski, MJ = Mateusz Jarosz, PF = Paweł Florek, JC = Jan Cwalina.
+
+Closed 29 Nov 2026; the tables below are the state of 11-13 Nov. Open steps continue in [[2026-11-28-phase2-and-core|Phase 2 and core completion plan]] or with the team.
 
 ## Status for checkpoint 2 (submission 2.12)
 
@@ -130,14 +132,14 @@ Must be computed from data (never estimated in the report):
 - Modify: `report/checkpoint_2/report.tex` (rebuttal section or appendix, Table 1)
 
 - [x] **Step 1:** Rebuttal table: F-id | quoted remark | response | where fixed (section, table, line); rules section 6 require the quote and criterion 2.4 scores restated remarks 0. Owner JC, review PP.
-- [ ] **Step 1b:** After the 25.11 Q&A, add every question our team received to the same table (2.4). Owner JC.
+- [x] **Step 1b:** After the 25.11 Q&A, add every question our team received to the same table (2.4). Owner JC. (29 Nov: written questions under the video, M1-M12; questions asked aloud were not recorded)
 - [x] **Step 2:** Polite corrections with evidence from [[Review verification]]: F14 (size-matched already in Figure 1), F21 (line was never present, now added), F9 (the card's October request was MultiClaim, granted), F19 (`\newcite` in this template), F26 (gate already planned), Urbano (supports t-test or permutation; we keep the cluster bootstrap for clustered queries and add a paired permutation check).
 - [x] **Step 3:** Answer Q1 with the timestamp rule and Task 2 counts. Answer Q2 with the PoC number (random vs strict causal vs size-matched on one query set) or state when it comes.
 - [x] **Step 4:** (four cited works added to Table 1; Urbano not cited; PoC-stage findings still to add) Extended SOTA table (2.5): the current 15 works plus the five suggested ones (number, dataset, split each; Urbano and Søgaard as method rows with no score). Owner MJ.
 
 ### Task 5: Supervisor meeting (by 13 Nov)
 
-- [ ] **Step 1:** Propose slots: Fri 13 Nov (meeting 6 is the mandatory proposal-feedback meeting; the supervisor offers a 7-hour shift), or Wed 18 Nov course hours. PP drafts and the team sends.
+- [x] **Step 1:** Propose slots: Fri 13 Nov (meeting 6 is the mandatory proposal-feedback meeting; the supervisor offers a 7-hour shift), or Wed 18 Nov course hours. PP drafts and the team sends. (meeting held 13 Nov)
 - [ ] **Step 2:** Agenda: 4th encoder; primary metric; judge kept or removed (F25); RQ4 kept or dropped; AMC-16K status; id-list release; contribution-table format; the five review points we contest. Owner PP; JC takes minutes into this note.
 
 ### Task 7: Phase 2 scope beyond the feedback (criteria 2.1-2.3, 2.6-2.8)
@@ -145,8 +147,8 @@ Must be computed from data (never estimated in the report):
 Taken from the Assessment criteria PDF; none of it is in the feedback, all of it is graded on 2.12.
 
 - [x] **Step 1:** (done 2026-11-11, PR 23: BM25, Polish and English, three pools) PoC (2.1, 4 pts): pipeline end to end on real data with one number (random vs strict causal vs size-matched, one query set). Owner MJ.
-- [ ] **Step 2:** EDA (2.2, 3 pts): label and length distributions, duplicates, leakage check between splits, comparison with one more dataset or a sentence why not. Reuse Task 2 counts. Owner PP.
-- [ ] **Step 3:** Experiment plan (2.3, 3 pts): baselines from at least two method classes (BM25 classical; e5 or mmlw fine-tuned encoder; reranker or prompted LLM), hyperparameters, splits, measures. Owner PF.
+- [x] **Step 2:** EDA (2.2, 3 pts): label and length distributions, duplicates, leakage check between splits, comparison with one more dataset or a sentence why not. Reuse Task 2 counts. Owner PP. (29 Nov)
+- [x] **Step 3:** Experiment plan (2.3, 3 pts): baselines from at least two method classes (BM25 classical; e5 or mmlw fine-tuned encoder; reranker or prompted LLM), hyperparameters, splits, measures. Owner PF. (29 Nov)
 - [ ] **Step 4:** README and merge request to `github.com/grant-TraDA/NLP-2026W` that a stranger can run for one result (2.6); measured runtime, hardware and memory (2.7). Owners PF, MJ.
 - [x] **Step 5:** Contribution table with named tasks and hours consistent with git history (2.8); revised SOTA table (2.5, Task 4). Owner JC.
 - [ ] **Step 6:** Mid-term video (18.11) and meeting-8 Q&A (25.11); each member prepares questions for other teams (5a). All.
@@ -175,6 +177,6 @@ Taken from the Assessment criteria PDF; none of it is in the feedback, all of it
 - [x] **Step 1:** F25: write the judge protocol in Sec. 5 (English prompt text in the repository, Yes/No labels, majority of three, kappa per judge and for the majority on the 400 Polish AMC-16K pairs, fallback: sibling labels reported unvalidated if the data is not here by W4), then fix the rebuttal row. Owner JC.
 - [x] **Step 2:** F28: add to Sec. 5 who requested each Zenodo record, the record and the date of the grant; fix the rebuttal row. Owner PP.
 - [ ] **Step 3** (e5, mmlw Polish done 11 Nov; reranker open): F29 and 2.3: run multilingual-e5 and then mmlw and the reranker under the three pools on the same query sets; Polish locally, English on the cluster (copying restricted data there needs the team's approval under the data terms); report S@10 with intervals and permutation p-values, and the Polish-English interval. Owners MJ (runs), PF (GPU).
-- [ ] **Step 4:** Meeting 6 and meeting 8 rows: quote each remark or question, answer it and name the place in the report. Owner PP (13 Nov), JC (after 25 Nov).
+- [x] **Step 4:** Meeting 6 and meeting 8 rows: quote each remark or question, answer it and name the place in the report. Owner PP (13 Nov), JC (after 25 Nov). (29 Nov: rows S1 and M1-M12)
 - [ ] **Step 5:** Ask an independent reviewer to re-check the rebuttal after steps 1-4; set every row to its honest status.
-- [ ] **Step 6:** Merge PR 18 then PR 21; rebuild `report/checkpoint_2/*.pdf`; run `make check`. Owner PP.
+- [x] **Step 6:** Merge PR 18 then PR 21; rebuild `report/checkpoint_2/*.pdf`; run `make check`. Owner PP. (PDFs rebuilt 29 Nov)
