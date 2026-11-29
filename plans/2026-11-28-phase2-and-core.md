@@ -101,7 +101,7 @@ Needed: baselines from at least two method classes, hyperparameters, splits, mea
 ### Task 6: Reproducible README (criterion 2.6)
 
 - [x] **Step 1:** Replace the stale README lines ("no experiments") with a section "Reproduce the BM25 result": data access request, where the files go under `data/raw/`, `uv sync`, `uv run python scripts/poc_bm25.py data/raw pol`, expected S@10 and runtime.
-- [ ] **Step 2:** Test: follow the README on a fresh clone in a temporary folder; the printed S@10 matches the report. Fix the README until it does.
+- [x] **Step 2:** Test: follow the README on a fresh clone in a temporary folder; the printed S@10 matches the report. Fix the README until it does. (2026-11-29: passed on this Mac from the pushed branch, data linked in by hand; a run by a teammate on another machine is still open.)
 - [ ] **Step 3:** Read the layout rules of `github.com/grant-TraDA/NLP-2026W`; prepare the merge request content (code under GPL v3, no data, no id lists). The team opens it.
 - [ ] **Step 4:** `make check`.
 
