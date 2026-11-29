@@ -121,7 +121,7 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 
 (2026-11-29: rows S1 and M1-M12 added from the written comments under the mid-term video; questions asked aloud on 25 Nov were not recorded and are not included. Replies M7, M10 and M12 under the video differ from the code; the rows follow the code. Counts: `scripts/qa_stats.py`. Step 3 is open by decision: existing rows keep the team's wording, only table numbers changed; F22, Q1 and F29 still state the URL audit and the W3 reranker, which the report lists as planned.)
 
-(2026-11-29, Step 4: all 49 rows read against the report; no row edited, so the step stays open. Content differs from the report: F12, F14, F22, Q1, M8, M12. Place does not hold the content: F9, F10, Urbano, M3, M4, S1. Goes stale when Task 8 changes the report: F24, F30. Report finding: e5 has twice the BM25 difference-in-differences, against the "especially for lexical BM25" half of H3, but the text says it is in the direction of H3.)
+(2026-11-29, Step 4: all 49 rows read against the report; no row edited, so the step stays open. Content differs from the report: F12, F14, F22, Q1, M8, M12. Place does not hold the content: F9, F10, Urbano, M3, M4, S1. Goes stale when Task 8 changes the report: F24, F30. Report finding: e5 has twice the BM25 difference-in-differences, against the "especially for lexical BM25" half of H3, but the text said it is in the direction of H3. Then fixed on the report side only: M12, F14, M3, M4, H3 and the SOTA abbreviation.)
 
 ### Task 8: Consistency pass
 

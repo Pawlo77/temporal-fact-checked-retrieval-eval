@@ -93,7 +93,7 @@ A search on 11~Nov 2026 (OpenAlex, arXiv and forward citations of ten seed paper
 \newcite{vykopal2025large} release AMC-16K (16k human Yes/No pairs from MultiClaim; 16\% relevant overall) and evaluate LLMs as relevance detectors; best Macro-F1 0.825 on the monolingual half (Mistral Large few-shot).
 
 \paragraph{Closest temporal precedents for PFCR.}
-\newcite{shaar2022role} add transcript context and a debate-level chronological train/test split on PolitiFact; the prior SOTA reranker drops from MAP 0.602 (sentence-level random) to 0.429 (debate chrono) without restricting the claim pool by date.
+\newcite{shaar2022role} add transcript context and a debate-level chronological train/test split on PolitiFact; the prior state-of-the-art (SOTA) reranker drops from MAP 0.602 (sentence-level random) to 0.429 (debate chrono) without restricting the claim pool by date.
 
 \paragraph{Time-respecting IR and verification (not PFCR index filtering).}
 \newcite{ounis2011overview} define the 2011 Microblog track of the Text REtrieval Conference (TREC) real-time search with a compulsory run that bans future tweets and future corpus statistics; best compulsory P@30 is 0.4551.
@@ -257,7 +257,7 @@ reranker (planned) & cross-encoder & \path{BAAI/bge-reranker-v2-m3} & rescores t
 \end{table*}
 
 \paragraph{Primary metric.}
-The central claim is the Polish--English difference-in-differences of unconditional S@10 between the random and the strict causal pool (unanswerable queries count as misses).
+The central claim is the Polish--English difference-in-differences of unconditional S@10 between the random and the strict causal pool (unanswerable queries count as misses), over 1,367 Polish and 22,600 English queries.
 MRR and the answerable-only versions are secondary.
 The per-language answerable rate is the first result reported.
 All protocols are scored on one fixed query set per language, so the random, size-matched and causal pools differ only in the index.
@@ -268,14 +268,15 @@ Posts with an earlier gold fact-check (margin 0), as a share of posts with a gol
 With margins of 1 and 7 days the Polish count falls to 14 and 9 posts and the English count to 1,058 and 567.
 
 \paragraph{Proof of concept.}
-BM25 (bm25s, original-language words), multilingual-e5-large and, for Polish, mmlw-retrieval-roberta-large score one fixed query set per language, the posts with a same-language gold fact-check, under the three pools (Table~\ref{tab:poc}); the bge reranker is not yet run; intervals are paired bootstrap over queries (1,000 resamples), and the size-matched pool is averaged over three seeds.
+BM25 (bm25s, original-language words), multilingual-e5-large and, for Polish, mmlw-retrieval-roberta-large score one fixed query set per language, the posts with a same-language gold fact-check, under the three pools (Table~\ref{tab:poc}; the full pools hold 9,044 Polish and 166,430 English fact-checks); the bge reranker is not yet run; intervals are paired bootstrap over queries (1,000 resamples), and the size-matched pool is averaged over three seeds.
 Unconditionally S@10 falls from 0.631 to 0.091 for Polish and from 0.553 to 0.051 for English, a Polish--English difference-in-differences of $-0.037$ (95\% bootstrap interval $[-0.062,-0.010]$).
 On answerable queries the causal pool costs little: 0.829 to 0.822 for Polish (152 queries) and 0.519 to 0.492 for English (2,364), so the drop is almost all answerability; English size-matched pools are easier than causal ones (0.528 vs 0.492), in the direction of H2.
 Paired permutation tests (10,000 sign flips) give $p<0.001$ for random vs causal and for size-matched vs causal unconditionally in both languages; on answerable queries the Polish difference is not significant (a single discordant query) and the English one is ($p<0.001$).
 Document-frequency statistics come from the full corpus, so the causal pool still shares future statistics.
 Of the 152 Polish answerable posts, 138 have their gold fact-check less than a day before the post, where time zones are undocumented, so the Polish causal result is fragile.
 The learned encoders show the same pattern: unconditionally the causal pool cuts S@10 from 0.754 to 0.093 (e5) and from 0.752 to 0.093 (mmlw) for Polish and from 0.646 to 0.062 (e5) for English, while on answerable queries the causal pool equals the random one (0.836 for Polish, 152 queries; 0.591 vs 0.591 for English e5, 2,364 queries), so the loss is again answerability, not ranking.
-The e5 Polish--English difference-in-differences is $-0.077$ (95\% bootstrap interval $[-0.102,-0.049]$), twice the BM25 one, in the direction of H3.
+The e5 Polish--English difference-in-differences is $-0.077$ (95\% bootstrap interval $[-0.102,-0.049]$), twice the BM25 one: the larger Polish penalty agrees with H3, but its being larger for e5 than for BM25 goes against the part of H3 that expects it mostly for lexical BM25.
+Part of it may reflect the higher Polish score on the much smaller random pool.
 Permutation tests give $p<0.001$ for random vs causal unconditionally for every system and language.
 Table~\ref{tab:runtime} gives runtime and memory.
 
@@ -324,6 +325,7 @@ There is no training, development or test split because no system is trained or 
 \emph{Random} is the full same-language pool (9,044 Polish, 166,430 English fact-checks).
 \emph{Strict causal} keeps the fact-checks dated before the query; undated fact-checks never enter it.
 \emph{Size-matched} has as many candidates as the causal pool: it keeps the query's earlier gold fact-checks and fills the rest by uniform sampling from all other fact-checks, with seeds 0, 1 and 2.
+Every fact-check of the language is scored, and the date mask of the query is applied before the top~10 is taken, so a later fact-check never occupies a rank.
 All retrieval scores so far use margin 0; for margins of 1 and 7 days only the answerable counts are measured.
 
 \paragraph{Dates and ties.}
@@ -365,7 +367,7 @@ The bootstrap does not yet account for queries that share a gold fact-check; a c
 \node[box] (data) {Dated posts + fact-checks};
 \node[box, right=of data] (proto) {Pools: random, size-matched, causal $P(q)$};
 \node[box, right=of proto] (sys) {BM25, e5, mmlw, reranker};
-\node[box, right=of sys] (met) {S@10, MRR, answerable rate, intervals};
+\node[box, right=of sys] (met) {S@10, MRR, answerable rate, bootstrap intervals};
 \node[box, text width=5.2cm, below=2.2cm of $(proto)!0.5!(sys)$] (gap)
   {Gap decomposition + 50 failure codes};
 \draw[arr] (data) -- (proto);
