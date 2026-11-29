@@ -86,10 +86,10 @@ Needed: length distributions, label distribution, duplicates, a leakage check, a
 
 Needed: baselines from at least two method classes, hyperparameters, splits, measures.
 
-- [ ] **Step 1:** Read the settings from the code, not from memory: bm25s defaults and tokenizer (`poc.tokenize`), e5 and mmlw prefixes, max length and batch size (`scripts/poc_dense.py`), seeds (`SEEDS`).
-- [ ] **Step 2:** Table in Sec. 4: system | method class | model id | settings. Rows: BM25 (lexical), multilingual-e5-large and mmlw-retrieval-roberta-large (dense bi-encoders), bge-reranker-v2-m3 (cross-encoder, marked planned). Build the PDF.
-- [ ] **Step 3:** One paragraph on splits: random, strict causal and size-matched pools on one query set; margins 0, 1, 7 days; Polish and English. Build the PDF.
-- [ ] **Step 4:** One paragraph on measures: S@10 primary, MRR; unconditional and answerable-only; bootstrap intervals, permutation p-values, PL-EN difference-in-differences. Build the PDF.
+- [x] **Step 1:** Read the settings from the code, not from memory: bm25s defaults and tokenizer (`poc.tokenize`), e5 and mmlw prefixes, max length and batch size (`scripts/poc_dense.py`), seeds (`SEEDS`). (2026-11-29: done. For Step 2: model revisions are not pinned in code; e5's max length was not checked, its files are not on this machine; margins 1 and 7 exist only in `corpus_summary`, not in `evaluate_scores`; p-values and the difference-in-differences cover S@10 only.)
+- [x] **Step 2:** Table in Sec. 4: system | method class | model id | settings. Rows: BM25 (lexical), multilingual-e5-large and mmlw-retrieval-roberta-large (dense bi-encoders), bge-reranker-v2-m3 (cross-encoder, marked planned). Build the PDF.
+- [x] **Step 3:** One paragraph on splits: random, strict causal and size-matched pools on one query set; margins 0, 1, 7 days; Polish and English. Build the PDF.
+- [x] **Step 4:** One paragraph on measures: S@10 primary, MRR; unconditional and answerable-only; bootstrap intervals, permutation p-values, PL-EN difference-in-differences. Build the PDF.
 
 ### Task 5: Runtime and memory (criterion 2.7)
 
