@@ -24,7 +24,6 @@
 Temporal Evaluation of Fact-Checked Claim Retrieval\\
 Project Proposal for NLP Course, Winter 2026/27\\ (revised after Phase~1 feedback; point-by-point answers in \texttt{rebuttal.pdf})}
 
-% TODO: fix folder order surname_surname_surname_surname; restore emails when needed.
 \author{
   Pawe{\l} Pozorski
   \And
@@ -69,6 +68,7 @@ We ask how much reported performance survives a time-respecting index, and why i
 Most MultiClaim gold pairs are post-before-fact-check (H1); on answerable queries, time-local distractors are harder than a size-matched random pool (H2); Polish shows a larger causal penalty than English, especially for lexical BM25 (H3); fine-tuned retrievers lose more under chronological training than zero-shot ones~\cite{shaar2022role} (H4).
 
 Whether large language model (LLM) rerankers gain on facts seen in pretraining is left to future work.
+No system is trained in this phase, so H4 and the training-leakage part of RQ2 are not tested here.
 Language and retrieval bias across languages is analysed by \newcite{vykopal2026investigating} and is out of scope here; we only compare each language with itself over time.
 Random splits overestimate performance~\cite{sogaard2021random}, which motivates the time-respecting split.
 
@@ -154,6 +154,8 @@ Work & Metric & Value & Dataset / split or condition \\
 This work & S@10 & 0.631 / 0.091 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, BM25 \\
 This work & S@10 & 0.553 / 0.051 & MultiClaim v2 English, 22,600 queries / random vs causal pool, BM25 \\
 This work & S@10 & 0.754 / 0.093 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, multilingual-e5-large \\
+This work & S@10 & 0.646 / 0.062 & MultiClaim v2 English, 22,600 queries / random vs causal pool, multilingual-e5-large \\
+This work & S@10 & 0.752 / 0.093 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, mmlw-retrieval-roberta-large \\
 \cite{vykopal2026investigating} & S@10 & 0.829 & MultiClaim test split, 1,239 pairs / all fact-checks, multilingual-e5 \\
 \cite{kazemi2021claim} & F1 & 0.885 & claim similarity set, 2,343 pairs / 10-fold cross-validation, AdaBoost on features of a distilled multilingual encoder \\
 \cite{sogaard2021random} & error reduction & 0.808 / 0.450 & SentEval bigram shift / random split vs new Gutenberg sample, BERT \\
@@ -240,7 +242,7 @@ Compute: local open-weight models only; no commercial LLM API on post text.
 
 \begin{table*}[!t]
 \centering
-\caption{Systems and settings. The query is the original post body and the document is the claim followed by the title. No system is trained or tuned: all settings are fixed and the encoders are used as released. Model revisions are not yet pinned.}
+\caption{Systems and settings. The query is the original post body and the document is the claim followed by the title. No system is trained or tuned by us: all settings are fixed, and the encoders were fine-tuned for retrieval by their authors and are used as released. Model revisions are not yet pinned.}
 \label{tab:settings}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -249,8 +251,8 @@ Compute: local open-weight models only; no commercial LLM API on post text.
 System & Method class & Implementation or model id & Settings \\
 \midrule
 BM25 & lexical & bm25s 0.3.16, Lucene variant & $k_1=1.5$, $b=0.75$; lowercased word tokens; no stemming or stopword removal; term statistics from the full language slice \\
-e5 & dense bi-encoder & \path{intfloat/multilingual-e5-large} & prefixes \texttt{query:} and \texttt{passage:}; normalised embeddings, dot product; batch 128 \\
-mmlw & dense bi-encoder & \path{sdadas/mmlw-retrieval-roberta-large} & query prefix \texttt{zapytanie:}, no document prefix; first-token pooling; at most 512 tokens; normalised embeddings, dot product; batch 128 \\
+e5 & fine-tuned encoder (dense bi-encoder) & \path{intfloat/multilingual-e5-large} & prefixes \texttt{query:} and \texttt{passage:}; normalised embeddings, dot product; batch 128 \\
+mmlw & fine-tuned encoder (dense bi-encoder) & \path{sdadas/mmlw-retrieval-roberta-large} & query prefix \texttt{zapytanie:}, no document prefix; first-token pooling; at most 512 tokens; normalised embeddings, dot product; batch 128 \\
 reranker (planned) & cross-encoder & \path{BAAI/bge-reranker-v2-m3} & rescores the first-stage top 100; not yet implemented \\
 \bottomrule
 \end{tabular}
@@ -417,7 +419,7 @@ Member & Named tasks & Hours \\
 \midrule
 Pawe{\l} Pozorski & research plan and topic notes, paper notes in \texttt{research/}, EDEN compute notes, README, template updates; data, protocol and SOTA sections; Phase~2 revision: feedback note, response plan, rebuttal, corpus statistics, novelty search, BM25 proof of concept, permutation test & 15 \\
 Mateusz Jarosz & adopted the ACL report template and the grading handbook note; data layer (MultiClaim v1/v2 and SemEval loaders, strict-causal and size-matched pools, answerable rate, exploratory data analysis (EDA) notebooks, container recipes); systems and SOTA sections & 10 \\
-Pawe{\l} Florek & Phase~1 report update and timeline; evaluation section, pipeline figure and LaTeX; LLM-use and contribution sections & 5 \\
+Pawe{\l} Florek & Phase~1 report update and timeline; evaluation section, pipeline figure and LaTeX; LLM-use and contribution sections; Phase~2: exploratory statistics, leakage checks and length histogram (code, table, text), system settings, splits and metrics text, runtime table, reproducible README, rebuttal rows for the supervisor meeting and the video questions & 5 \\ % TODO hours: 5 predates the Phase 2 work
 Jan Cwalina & drafting and polish of the Phase~1 report text & 5 \\
 \bottomrule
 \end{tabular}

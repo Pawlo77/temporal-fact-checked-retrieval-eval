@@ -125,11 +125,13 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 
 ### Task 8: Consistency pass
 
-- [ ] **Step 1:** RQ4 is "future work" in Sec. 1; make Sec. 4 and the rebuttal say the same.
-- [ ] **Step 2:** Add the PoC-stage rows still missing from the SOTA table.
+- [x] **Step 1:** RQ4 is "future work" in Sec. 1; make Sec. 4 and the rebuttal say the same.
+- [x] **Step 2:** Add the PoC-stage rows still missing from the SOTA table.
 - [ ] **Step 3:** Update the contribution table for the Phase 2 work; check each named task against `git log --format=%an`.
-- [ ] **Step 4:** Resolve the folder-name TODO in `report.tex` with the author order used at Milestone 1.
-- [ ] **Step 5:** Build the PDF; check the ACL 2015 template and page count; `make check`.
+- [x] **Step 4:** Resolve the folder-name TODO in `report.tex` with the author order used at Milestone 1.
+- [x] **Step 5:** Build the PDF; check the ACL 2015 template and page count; `make check`.
+
+(2026-11-29: Step 3 open: Florek's tasks are updated from git; hours and the other members' Phase 2 tasks need the team. Folder name: `Pozorski_Jarosz_Florek_Cwalina`, from the course repository.)
 
 ### Task 9: Submission checks
 

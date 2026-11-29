@@ -72,7 +72,7 @@ English takes longer (`eng` instead of `pol`). The dense encoders use `uv run --
 
 | Path | Contents |
 |---|---|
-| `src/temporal_fact_checked_retrieval_eval/` | package: `dataset`, `models`, `training`, `orchestration`, `config` |
+| `src/temporal_fact_checked_retrieval_eval/` | package: `dataset`, `protocols`, `poc`, `stats`, `plotting`, `training`, `orchestration`, `config` |
 | `configs/` | experiment configuration |
 | `plans/` | one folder per plan: the project plan with its topic research, language scope, LLM selection and risk register |
 | `research/` | one note per paper read, in five areas, with verified citations |
