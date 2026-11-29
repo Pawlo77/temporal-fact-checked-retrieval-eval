@@ -102,8 +102,10 @@ Needed: baselines from at least two method classes, hyperparameters, splits, mea
 
 - [x] **Step 1:** Replace the stale README lines ("no experiments") with a section "Reproduce the BM25 result": data access request, where the files go under `data/raw/`, `uv sync`, `uv run python scripts/poc_bm25.py data/raw pol`, expected S@10 and runtime.
 - [x] **Step 2:** Test: follow the README on a fresh clone in a temporary folder; the printed S@10 matches the report. Fix the README until it does. (2026-11-29: passed on this Mac from the pushed branch, data linked in by hand; a run by a teammate on another machine is still open.)
-- [ ] **Step 3:** Read the layout rules of `github.com/grant-TraDA/NLP-2026W`; prepare the merge request content (code under GPL v3, no data, no id lists). The team opens it.
-- [ ] **Step 4:** `make check`.
+- [x] **Step 3:** Read the layout rules of `github.com/grant-TraDA/NLP-2026W`; prepare the merge request content (code under GPL v3, no data, no id lists). The team opens it.
+- [x] **Step 4:** `make check`.
+
+(2026-11-29: the course repository has no README, licence or contributing file. Phase 1 folder there: `Projects/Phase 1/Pozorski_Jarosz_Florek_Cwalina`, which fixes the name and the order; no Phase 2 folder yet, so ask where it goes. Merge request content: report and rebuttal PDF and LaTeX from `report/checkpoint_2/`, `src/`, `scripts/` (experiment scripts only), `tests/`, `configs/`, `pyproject.toml`, `uv.lock`, `README.md`, `data/README.md`; no data, id lists, `plans/`, `knowledge/`, `research/` or agent files. Licence GPL v3 against this repository's Apache 2.0: open, the copyright holder decides.)
 
 ### Task 7: Rebuttal completion (criterion 2.4)
 
