@@ -5,7 +5,7 @@ domain: experiments
 parent: "[[temporal-fact-checked-retrieval-eval]]"
 status: in progress
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-29
 tags: [plan, report, experiments, phase2, phase3]
 related:
   - "[[2026-10-27-temporal-retrieval-eval|Project plan]]"
@@ -55,7 +55,7 @@ The monolingual slice is built three times: `stats.corpus_summary`, `scripts/poc
 - [x] **Step 3:** Replace the three copies with the method. Run `uv run pytest tests/test_stats.py tests/test_poc.py`; outputs unchanged.
 - [x] **Step 4:** `make check`.
 
-(2026-11-28: done with `tests/test_adapter.py`; the two PoC scripts were not rerun on real data because `data/raw` is not on this machine, so their numbers are checked at the next real run.)
+(2026-11-29: done with `tests/test_adapter.py`; rerun on real data. BM25 Polish matches the report. mmlw Polish matches except random S@10, 0.7513 (1,027 of 1,367 hits) against 0.752 in the report; the pre-refactor code (`f09f3e4`) gives identical results on this machine, so the refactor is not the cause. Report value unchanged: the machine of the original run is to be confirmed in Part 1, Task 5. English not rerun.)
 
 ### Task 2: EDA statistics (criterion 2.2)
 
