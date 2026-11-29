@@ -13,7 +13,7 @@
 
 Previously fact-checked claim retrieval (PFCR) matches a social media post against an archive of fact-checks. Standard benchmarks (MultiClaim, SemEval-2025 Task 7) score systems against an index that also holds fact-checks published after the post, while a fact-checker searching on the day of the post only has the earlier archive. This project measures how much reported performance survives when the index holds only fact-checks published before each query post. It separates the reasons for the drop and releases the protocol for reuse.
 
-> **Status:** planning. The project plan is written and awaits the supervisor's approval; no experiments have been run and no results exist yet.
+> **Status:** proof of concept. BM25 and multilingual-e5 (Polish, English) and mmlw (Polish) are scored under the random, size-matched and strict causal pools; the report and the rebuttal are in [`report/checkpoint_2/`](report/checkpoint_2/). The reranker, the margins and the cross-lingual pool are not run yet.
 
 ## What the project does
 
@@ -33,7 +33,40 @@ Out of scope: a new retrieval architecture, judging claim veracity, language-bia
 
 ## Data and ethics
 
-MultiClaim (Pikuliak et al., EMNLP 2023; [kinit-sk/multiclaim](https://github.com/kinit-sk/multiclaim)) and the SemEval-2025 Task 7 release. The Zenodo records are access-restricted and research-only: access is requested with an institutional address naming every team member, and the data is never committed or shared outside the named members. No post text appears in the repository, the report or any release; releases contain id lists and code only. Errors are reported in aggregate, with no ranked list of outlets or authors.
+MultiClaim (Pikuliak et al., EMNLP 2023; [kinit-sk/multiclaim](https://github.com/kinit-sk/multiclaim)) and the SemEval-2025 Task 7 release. The Zenodo records are access-restricted and research-only: access is requested with an institutional address naming every team member, and the data is never committed or shared outside the named members. No post text appears in the repository, the report or any release; releases contain code only: the id lists stay confidential at the dataset authors' request. Errors are reported in aggregate, with no ranked list of outlets or authors.
+
+## Reproduce the BM25 result
+
+1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then clone and install (Python 3.12 is fetched by uv):
+
+   ```bash
+   git clone https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval.git
+   cd temporal-fact-checked-retrieval-eval
+   uv sync
+   ```
+
+2. Check the installation without any restricted data:
+
+   ```bash
+   uv run pytest tests/test_poc.py tests/test_protocols.py
+   ```
+
+3. Request MultiClaim v2 on [Zenodo, record 15413169](https://zenodo.org/records/15413169) (researchers only, non-commercial) and place `fact_checks.csv`, `posts.csv` and `fact_check_post_mapping.csv` in `data/raw/multiclaim_v2/`, which git ignores ([`data/README.md`](data/README.md)).
+4. Run Polish BM25; it takes seconds on a laptop and prints scores only, never text:
+
+   ```bash
+   uv run python scripts/poc_bm25.py data/raw pol
+   ```
+
+Expected Success@10 (key `s10`, first entry of `runs`) over 1,367 queries, 152 of them answerable:
+
+| Pool | All queries | Answerable only |
+|---|---|---|
+| `random` | 0.631 | 0.829 |
+| `size_matched` (seed 0) | 0.486 | 0.822 |
+| `causal` | 0.091 | 0.822 |
+
+English takes longer (`eng` instead of `pol`). The dense encoders use `uv run --extra dense python scripts/poc_dense.py e5 data/raw pol` (or `mmlw`) and download the model first. Corpus statistics: `uv run python scripts/corpus_stats.py data/raw`.
 
 ## Repository layout
 

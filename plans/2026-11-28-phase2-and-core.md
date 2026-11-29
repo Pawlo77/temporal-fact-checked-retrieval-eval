@@ -100,7 +100,7 @@ Needed: baselines from at least two method classes, hyperparameters, splits, mea
 
 ### Task 6: Reproducible README (criterion 2.6)
 
-- [ ] **Step 1:** Replace the stale README lines ("no experiments") with a section "Reproduce the BM25 result": data access request, where the files go under `data/raw/`, `uv sync`, `uv run python scripts/poc_bm25.py data/raw pol`, expected S@10 and runtime.
+- [x] **Step 1:** Replace the stale README lines ("no experiments") with a section "Reproduce the BM25 result": data access request, where the files go under `data/raw/`, `uv sync`, `uv run python scripts/poc_bm25.py data/raw pol`, expected S@10 and runtime.
 - [ ] **Step 2:** Test: follow the README on a fresh clone in a temporary folder; the printed S@10 matches the report. Fix the README until it does.
 - [ ] **Step 3:** Read the layout rules of `github.com/grant-TraDA/NLP-2026W`; prepare the merge request content (code under GPL v3, no data, no id lists). The team opens it.
 - [ ] **Step 4:** `make check`.
@@ -114,10 +114,10 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 
 - [x] **Step 1:** Add every question received at the 25 Nov Q&A as a row. Build the PDF.
 - [x] **Step 2:** Add the supervisor meeting remarks, or one row stating the meeting did not take place. Build the PDF.
-- [x] **Step 3:** Update the F29 row to the true state: which systems ran under the three pools, which are planned. Build the PDF.
+- [ ] **Step 3:** Update the F29 row to the true state: which systems ran under the three pools, which are planned. Build the PDF.
 - [ ] **Step 4:** Test: for every row, open the cited section and confirm it says what the row claims; fix rows that do not match.
 
-(2026-11-29: rows S1 and M1-M12 added from the written comments under the mid-term video; questions asked aloud on 25 Nov were not recorded and are not included. Replies M7, M10 and M12 under the video differ from the code; the rows follow the code. Counts: `scripts/qa_stats.py`.)
+(2026-11-29: rows S1 and M1-M12 added from the written comments under the mid-term video; questions asked aloud on 25 Nov were not recorded and are not included. Replies M7, M10 and M12 under the video differ from the code; the rows follow the code. Counts: `scripts/qa_stats.py`. Step 3 is open by decision: existing rows keep the team's wording, only table numbers changed; F22, Q1 and F29 still state the URL audit and the W3 reranker, which the report lists as planned.)
 
 ### Task 8: Consistency pass
 
