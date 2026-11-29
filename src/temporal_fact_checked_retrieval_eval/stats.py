@@ -48,28 +48,32 @@ def cross_overlap(a: Sequence[str], b: Sequence[str]) -> float:
 
 
 def text_summary(
-    corpus: DatedCorpus, post_texts: Mapping[str, str], fc_texts: Mapping[str, str]
+    corpus: DatedCorpus,
+    post_texts: Mapping[str, str],
+    fc_texts: Mapping[str, str],
+    claims: Mapping[str, str],
 ) -> dict[str, object]:
-    """Text statistics of posts and fact-checks, and the share of identical pairs.
+    """Text statistics of posts and fact-checks, and the count of identical pairs.
 
     Args:
         corpus: Corpus or slice whose items are summarised; missing texts count
             as empty.
         post_texts: Post id to text.
-        fc_texts: Fact-check id to text.
+        fc_texts: Fact-check id to the text that is retrieved (claim and title).
+        claims: Fact-check id to the claim alone; a post never repeats claim and
+            title together, so identical pairs are judged on the claim.
     """
-    pairs = corpus.pairs
     identical = sum(
-        normalise_text(post_texts.get(p.post_id, ""))
-        == normalise_text(fc_texts.get(p.fact_check_id, ""))
-        for p in pairs
+        bool(post := normalise_text(post_texts.get(p.post_id, "")))
+        and post == normalise_text(claims.get(p.fact_check_id, ""))
+        for p in corpus.pairs
     )
     return {
         "post_text": text_stats([post_texts.get(k, "") for k in corpus.posts]),
         "fact_check_text": text_stats([
             fc_texts.get(k, "") for k in corpus.fact_checks
         ]),
-        "pair_identical_share": identical / len(pairs) if pairs else 0.0,
+        "identical_pairs": identical,
     }
 
 

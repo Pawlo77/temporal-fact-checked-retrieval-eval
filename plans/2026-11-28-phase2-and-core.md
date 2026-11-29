@@ -80,7 +80,7 @@ Needed: length distributions, label distribution, duplicates, a leakage check, a
 - [x] **Step 2:** Two or three sentences: what duplicates and leakage mean for the random pool, and how ST7 differs. Build the PDF.
 - [ ] **Step 3 (optional):** Length histogram through `plotting.py` (`apply_style`, `savefig`) into `report/figures/`. Build the PDF.
 
-(2026-11-29: `pair_identical_share` compares a post with claim and title joined, so its 0% is an artefact; its table row was removed. Claim only: 37/1,550 PL and 29/28,533 EN pairs identical. All 8,276 SemEval test posts occur verbatim in v2. Both measured with a one-off script: move them into `corpus_stats.py`, with tests, before submission.)
+(2026-11-29: `pair_identical_share` compared a post with claim and title joined, so its 0% was an artefact; its table row was removed. Replaced by `identical_pairs` on the claim alone, with a regression test, and by the SemEval-in-v2 overlap; `corpus_stats.py` reproduces the report: 37/1,550 PL and 29/28,533 EN pairs, all 8,276 SemEval test posts.)
 
 ### Task 4: Experiment plan and settings (criterion 2.3)
 

@@ -4,12 +4,13 @@ Usage: uv run python scripts/corpus_stats.py [data/raw]
 Reads MultiClaim v1/v2 and the SemEval-2025 Task 7 monolingual test set from the
 gitignored raw tree; prints counts only, no text. v1 has no post language column,
 so its pl/en slices are empty; use the paper counts. Text statistics (lengths,
-duplicates, identical pairs, Polish-English post overlap) cover v2 and SemEval;
+duplicates, identical pairs, SemEval posts found in v2) cover v2 and SemEval;
 SemEval texts are measured in the original language.
 """
 
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +34,7 @@ VERSIONS = {
 }
 
 
-def _semeval_test(root: Path) -> dict[str, Any]:
+def _semeval_test(root: Path, v2_posts: Sequence[str]) -> dict[str, Any]:
     """Summarise the SemEval monolingual test set, whole and per language pool."""
     test = root / "semeval2025_task7" / "test_set"
     corpus = load_semeval(
@@ -46,8 +47,12 @@ def _semeval_test(root: Path) -> dict[str, Any]:
     fc_texts = _texts(
         test / "fact_checks.csv", "fact_check_id", ("claim", "title"), original_text
     )
+    claims = _texts(
+        test / "fact_checks.csv", "fact_check_id", ("claim",), original_text
+    )
     out: dict[str, Any] = {"all": corpus_summary(corpus)}
-    slices: dict[str, DatedCorpus] = {}
+    out["posts_in_v2_share"] = cross_overlap(list(post_texts.values()), v2_posts)
+    out["posts_in_file"] = len(post_texts)
     for lang in ("pol", "eng"):
         posts = {str(i) for i in tasks[lang]["posts_test"]}
         fcs = {str(i) for i in tasks[lang]["fact_checks"]}
@@ -56,37 +61,31 @@ def _semeval_test(root: Path) -> dict[str, Any]:
             fact_checks={k: v for k, v in corpus.fact_checks.items() if k in fcs},
             pairs=tuple(p for p in corpus.pairs if p.post_id in posts),
         )
-        slices[lang] = sub
-        out[lang] = corpus_summary(sub) | text_summary(sub, post_texts, fc_texts)
-    out["post_overlap_pol_in_eng"] = _post_overlap(slices, post_texts)
+        out[lang] = corpus_summary(sub) | text_summary(
+            sub, post_texts, fc_texts, claims
+        )
     return out
-
-
-def _post_overlap(slices: dict[str, DatedCorpus], texts: dict[str, str]) -> float:
-    """Share of Polish posts whose normalised text also occurs among English posts."""
-    return cross_overlap(
-        [texts.get(k, "") for k in slices["pol"].posts],
-        [texts.get(k, "") for k in slices["eng"].posts],
-    )
 
 
 def _v2_text(
-    folder: Path, corpus: DatedCorpus, summaries: dict[str, Any]
+    folder: Path,
+    corpus: DatedCorpus,
+    summaries: dict[str, Any],
+    post_texts: dict[str, str],
 ) -> dict[str, Any]:
     """Add text statistics to the v2 Polish and English summaries."""
-    post_texts = _texts(folder / "posts.csv", "post_id", ("post_body",))
     fc_texts = _texts(folder / "fact_checks.csv", "fact_check_id", ("claim", "title"))
+    claims = _texts(folder / "fact_checks.csv", "fact_check_id", ("claim",))
     slices = {lang: corpus.language_slice(lang) for lang in ("pol", "eng")}
-    out = {
-        lang: summaries[lang] | text_summary(sub, post_texts, fc_texts)
+    return {
+        lang: summaries[lang] | text_summary(sub, post_texts, fc_texts, claims)
         for lang, sub in slices.items()
     }
-    out["post_overlap_pol_in_eng"] = _post_overlap(slices, post_texts)
-    return out
 
 
 def main(root: Path) -> None:
     """Print the summary of each version, overall and for Polish and English."""
+    v2_posts = _texts(root / VERSIONS["v2"][0] / "posts.csv", "post_id", ("post_body",))
     out = {}
     for name, (folder, mapping) in VERSIONS.items():
         corpus = load_multiclaim(
@@ -99,8 +98,8 @@ def main(root: Path) -> None:
             for lang in (None, "pol", "eng")
         }
         if name == "v2":
-            out[name] |= _v2_text(root / folder, corpus, out[name])
-    out["semeval_test"] = _semeval_test(root)
+            out[name] |= _v2_text(root / folder, corpus, out[name], v2_posts)
+    out["semeval_test"] = _semeval_test(root, list(v2_posts.values()))
     print(json.dumps(out, indent=2))
 
 

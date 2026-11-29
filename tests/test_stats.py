@@ -103,15 +103,21 @@ def test_cross_overlap_is_share_of_a_found_in_b_after_normalising() -> None:
     assert cross_overlap([], b) == 0.0
 
 
-def test_text_summary_covers_posts_fact_checks_and_identical_pairs() -> None:
+def test_text_summary_compares_posts_with_the_claim_alone() -> None:
     corpus = DatedCorpus(
-        posts={"p1": Post("p1", ()), "p2": Post("p2", ())},
-        fact_checks={"f1": FactCheck("f1", ())},
-        pairs=(GoldPair("p1", "f1"), GoldPair("p2", "f1")),
+        posts={k: Post(k, ()) for k in ("p1", "p2", "p3")},
+        fact_checks={k: FactCheck(k, ()) for k in ("f1", "f2")},
+        pairs=(GoldPair("p1", "f1"), GoldPair("p2", "f1"), GoldPair("p3", "f2")),
     )
-    out = text_summary(corpus, {"p1": "Same TEXT", "p2": "other"}, {"f1": "same text"})
-    assert out["post_text"]["count"] == 2
-    assert out["fact_check_text"]["count"] == 1
-    assert out["pair_identical_share"] == 0.5
+    out = text_summary(
+        corpus,
+        {"p1": "Same TEXT", "p2": "other", "p3": ""},
+        {"f1": "same text and a title", "f2": "a title"},
+        {"f1": "same text", "f2": ""},
+    )
+    assert out["post_text"]["count"] == 3
+    assert out["fact_check_text"]["count"] == 2
+    # p3 and f2 are both empty: missing text is not a copy
+    assert out["identical_pairs"] == 1
     # merged into corpus_summary output, so its count keys must survive
     assert not out.keys() & corpus_summary(corpus).keys()
