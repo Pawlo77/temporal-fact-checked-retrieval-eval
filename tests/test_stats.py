@@ -14,6 +14,7 @@ from temporal_fact_checked_retrieval_eval.stats import (
     normalise_text,
     text_stats,
     text_summary,
+    token_lengths,
 )
 
 
@@ -121,3 +122,11 @@ def test_text_summary_compares_posts_with_the_claim_alone() -> None:
     assert out["identical_pairs"] == 1
     # merged into corpus_summary output, so its count keys must survive
     assert not out.keys() & corpus_summary(corpus).keys()
+
+
+def test_token_lengths_count_words_of_the_normalised_text() -> None:
+    assert token_lengths(["A b  C", "https://t.co/x", "one https://t.co/x two"]) == [
+        3,
+        0,
+        2,
+    ]

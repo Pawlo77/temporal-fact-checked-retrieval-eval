@@ -22,6 +22,11 @@ def normalise_text(text: str) -> str:
     return " ".join(text.split())
 
 
+def token_lengths(texts: Sequence[str]) -> list[int]:
+    """Word-token count of each normalised text."""
+    return [len(tokenize(normalise_text(t))) for t in texts]
+
+
 def text_stats(texts: Sequence[str]) -> dict[str, float]:
     """Count, token length (median, p90) and duplicates of normalised ``texts``.
 
@@ -30,7 +35,7 @@ def text_stats(texts: Sequence[str]) -> dict[str, float]:
         ``duplicated_texts``: texts in those groups.
     """
     normalised = [normalise_text(t) for t in texts]
-    lengths = [len(tokenize(t)) for t in normalised]
+    lengths = token_lengths(texts)
     repeats = [n for n in Counter(normalised).values() if n > 1]
     return {
         "count": len(texts),

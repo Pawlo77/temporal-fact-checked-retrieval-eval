@@ -199,6 +199,7 @@ Failure annotations & 50 queries (25 PL, 25 EN) & one code per newly failing que
 \end{table*}
 
 Table~\ref{tab:eda} compares the monolingual v2 slices with the SemEval-2025 test set.
+Post lengths are heavy-tailed in both languages (Figure~\ref{fig:lengths}): the median is 32 words for Polish and 26 for English, and the 90th percentile 152 and 120.
 Verbatim duplicates are rare: under 1\% of posts (0.78\% Polish, 0.99\% English in v2) and at most 0.28\% of fact-checks share a normalised text.
 Some posts repeat the claim of their gold fact-check verbatim: 37 of 1,550 Polish pairs (2.4\%) and 29 of 28,533 English pairs (0.1\%), so copied text makes part of the Polish retrieval task trivial; paraphrased copies are not detected by this check.
 All 8,276 SemEval test posts also occur verbatim in v2, so SemEval is an overlapping comparison set, not an independent one, and must not serve as held-out data for anything tuned on v2.
@@ -376,6 +377,13 @@ The bootstrap does not yet account for queries that share a gold fact-check; a c
 \caption{Evaluation pipeline.}
 \label{fig:pipeline}
 \end{figure*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics{figures/post_lengths.png}
+\caption{Length of the 1,406 Polish and 24,004 English dated MultiClaim v2 posts in words of the normalised text, as the share of posts per doubling bin (logarithmic axis). Not shown: 6 Polish and 62 English posts with no word left or more than 1,024 words.}
+\label{fig:lengths}
+\end{figure}
 
 \paragraph{Concrete success deliverables.}
 (1)~Code that rebuilds the causal split from the restricted data; id lists stay confidential at the dataset authors' request, post text is never released.

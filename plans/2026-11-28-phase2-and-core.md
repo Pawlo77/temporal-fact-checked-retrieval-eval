@@ -78,7 +78,7 @@ Needed: length distributions, label distribution, duplicates, a leakage check, a
 
 - [x] **Step 1:** Table in Sec. 3: rows = posts, fact-checks, token length median/p90, duplicate groups, gold per post, answerable share; columns = v2 PL, v2 EN, ST7. Build the PDF.
 - [x] **Step 2:** Two or three sentences: what duplicates and leakage mean for the random pool, and how ST7 differs. Build the PDF.
-- [ ] **Step 3 (optional):** Length histogram through `plotting.py` (`apply_style`, `savefig`) into `report/figures/`. Build the PDF.
+- [x] **Step 3 (optional):** Length histogram through `plotting.py` (`apply_style`, `savefig`) into `report/figures/`. Build the PDF.
 
 (2026-11-29: `pair_identical_share` compared a post with claim and title joined, so its 0% was an artefact; its table row was removed. Replaced by `identical_pairs` on the claim alone, with a regression test, and by the SemEval-in-v2 overlap; `corpus_stats.py` reproduces the report: 37/1,550 PL and 29/28,533 EN pairs, all 8,276 SemEval test posts.)
 
