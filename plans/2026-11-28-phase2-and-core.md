@@ -93,8 +93,10 @@ Needed: baselines from at least two method classes, hyperparameters, splits, mea
 
 ### Task 5: Runtime and memory (criterion 2.7)
 
-- [ ] **Step 1:** Collect wall time and peak memory from the JSON the PoC scripts already print; rerun a script only where its numbers were not kept.
-- [ ] **Step 2:** Replace the runtime sentence in Sec. 4 with a table: system | language | queries | wall time | peak memory | hardware. Unrun systems are marked "not yet run". Build the PDF.
+- [x] **Step 1:** Collect wall time and peak memory from the JSON the PoC scripts already print; rerun a script only where its numbers were not kept.
+- [x] **Step 2:** Replace the runtime sentence in Sec. 4 with a table: system | language | queries | wall time | peak memory | hardware. Unrun systems are marked "not yet run". Build the PDF.
+
+(2026-11-29: the table keeps the report's 11 Nov numbers; their JSON was not kept. Open: ask Pozorski for chip, RAM and whether the GPU was used.)
 
 ### Task 6: Reproducible README (criterion 2.6)
 

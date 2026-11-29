@@ -10,6 +10,7 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{multirow}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
 
@@ -275,7 +276,7 @@ Of the 152 Polish answerable posts, 138 have their gold fact-check less than a d
 The learned encoders show the same pattern: unconditionally the causal pool cuts S@10 from 0.754 to 0.093 (e5) and from 0.752 to 0.093 (mmlw) for Polish and from 0.646 to 0.062 (e5) for English, while on answerable queries the causal pool equals the random one (0.836 for Polish, 152 queries; 0.591 vs 0.591 for English e5, 2,364 queries), so the loss is again answerability, not ranking.
 The e5 Polish--English difference-in-differences is $-0.077$ (95\% bootstrap interval $[-0.102,-0.049]$), twice the BM25 one, in the direction of H3.
 Permutation tests give $p<0.001$ for random vs causal unconditionally for every system and language.
-The three runs with their tests took on a laptop (macOS, arm64): BM25 5\,s (Polish) and 23\,min (English), peak 1.1\,GB; mmlw Polish 4.3\,min, peak 1.1\,GB; e5 Polish 7.4\,min and English 2.4\,h, peak 1.9\,GB.
+Table~\ref{tab:runtime} gives runtime and memory.
 
 \begin{table*}[!t]
 \centering
@@ -294,6 +295,27 @@ mmlw, Polish (1,367; 152) & 0.752 [0.730, 0.775] & 0.583 & 0.093 [0.078, 0.109] 
 \bottomrule
 \end{tabular}
 \end{table*}
+
+\begin{table}[!t]
+\centering
+\caption{Inference time and peak memory of the 11~Nov runs on a laptop (macOS, arm64). Training time is zero: no system is trained. BM25 time covers three indexing and scoring passes (one per seed) and the tests; encoder time covers encoding and three scoring passes, without model loading and tests. Memory is the peak resident memory of the process, one value per system, and may miss memory used by a graphics processor.}
+\label{tab:runtime}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+System, language & Queries & Time & Memory \\
+\midrule
+BM25, Polish & 1,367 & 5\,s & \multirow{2}{*}{1.1\,GB} \\
+BM25, English & 22,600 & 23\,min & \\
+e5, Polish & 1,367 & 7.4\,min & \multirow{2}{*}{1.9\,GB} \\
+e5, English & 22,600 & 2.4\,h & \\
+mmlw, Polish & 1,367 & 4.3\,min & 1.1\,GB \\
+mmlw, English & \multicolumn{3}{c}{not yet run} \\
+reranker & \multicolumn{3}{c}{not yet run} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{Splits.}
 Each language has one fixed query set: every dated v2 post with a same-language gold fact-check (1,367 Polish, 22,600 English).
