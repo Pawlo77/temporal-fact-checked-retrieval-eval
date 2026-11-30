@@ -165,8 +165,10 @@ Uses `DatedCorpus.language_slice` from Part 1, Task 1.
 - [x] **Step 1:** Test: `run_system(corpus, score_fn, post_ids, seeds)` on the synthetic corpus returns the per-seed rows and the wall time and peak memory. Run; it fails.
 - [x] **Step 2:** Move the shared loop out of the scripts into `run_system`. Run the test.
 - [x] **Step 3:** Rewrite both scripts as: load corpus, slice by language, build `score_fn`, call `run_system`, `append_results`. Run each script on a 200-query sample (`pol:200`) and compare with the numbers before the change.
-- [ ] **Step 4:** Backfill BM25, e5 and mmlw Polish rows into the results file. Check the rows reproduce the PoC table.
-- [ ] **Step 5:** `make check`.
+- [x] **Step 4:** Backfill BM25, e5 and mmlw Polish rows into the results file. Check the rows reproduce the PoC table.
+- [x] **Step 5:** `make check`.
+
+(2026-11-30: 54 Polish rows in the gitignored `data/processed/results.csv` at `48af914`. BM25 and e5 reproduce the PoC table. mmlw does except random S@10, 0.7513 (1,027 hits) against 0.752 (1,028), and its lower bound, 0.729 against 0.730, as in Part 1, Task 1. Rows need `--results`; a repeated run appends duplicates. English rows are not backfilled.)
 
 ### Task 3: Margin parameter
 
