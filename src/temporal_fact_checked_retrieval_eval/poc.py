@@ -2,6 +2,9 @@
 
 import csv
 import re
+import resource
+import sys
+import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
 from datetime import datetime
@@ -182,6 +185,37 @@ def evaluate(
         seed=seed,
         k=k,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SystemRun:
+    """Rows of :func:`evaluate_scores` per seed, with the cost of the run."""
+
+    rows: dict[int, list[dict[str, Any]]]
+    seconds: float
+    peak_rss_mb: float
+    """Peak resident memory of the whole process, not of this run alone."""
+
+
+def run_system(
+    corpus: DatedCorpus,
+    score_fn: Callable[[str], np.ndarray],
+    post_ids: Sequence[str],
+    seeds: Sequence[int],
+) -> SystemRun:
+    """Score one query set under the three pools, once per size-matched seed.
+
+    The time covers the scoring passes only, not indexing or encoding.
+    """
+    start = time.perf_counter()
+    rows = {
+        seed: evaluate_scores(corpus, score_fn, post_ids, seed=seed) for seed in seeds
+    }
+    seconds = time.perf_counter() - start
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # ru_maxrss is in kilobytes on Linux and in bytes on macOS.
+    megabyte = 1024 if sys.platform == "linux" else 1024**2
+    return SystemRun(rows, seconds, peak / megabyte)
 
 
 def paired_permutation_p(

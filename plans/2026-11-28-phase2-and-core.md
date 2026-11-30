@@ -162,7 +162,7 @@ Uses `DatedCorpus.language_slice` from Part 1, Task 1.
 - Modify: `src/temporal_fact_checked_retrieval_eval/poc.py`, both PoC scripts
 - Test: `tests/test_poc.py`
 
-- [ ] **Step 1:** Test: `run_system(corpus, score_fn, post_ids, seeds)` on the synthetic corpus returns the per-seed rows and the wall time and peak memory. Run; it fails.
+- [x] **Step 1:** Test: `run_system(corpus, score_fn, post_ids, seeds)` on the synthetic corpus returns the per-seed rows and the wall time and peak memory. Run; it fails.
 - [ ] **Step 2:** Move the shared loop out of the scripts into `run_system`. Run the test.
 - [ ] **Step 3:** Rewrite both scripts as: load corpus, slice by language, build `score_fn`, call `run_system`, `append_results`. Run each script on a 200-query sample (`pol:200`) and compare with the numbers before the change.
 - [ ] **Step 4:** Backfill BM25, e5 and mmlw Polish rows into the results file. Check the rows reproduce the PoC table.

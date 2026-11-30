@@ -1,5 +1,6 @@
 """Tests for the BM25 proof of concept."""
 
+import time
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
@@ -22,6 +23,7 @@ from temporal_fact_checked_retrieval_eval.poc import (
     paired_permutation_p,
     read_results,
     result_rows,
+    run_system,
     summarise,
     tokenize,
 )
@@ -195,3 +197,19 @@ def test_result_rows_gives_one_row_per_pool_and_answerable_flag() -> None:
     answerable = by_key["causal", True]
     assert (answerable.n_queries, answerable.s10, answerable.mrr) == (1, 1.0, 1.0)
     assert by_key["random", False].s10 == 1.0
+
+
+def test_run_system_scores_every_seed_and_measures_the_run() -> None:
+    corpus, _, _ = _setup()
+    post_ids = ["p_ok", "p_late"]
+
+    def flat(_post_id: str) -> np.ndarray:
+        time.sleep(0.01)
+        return np.zeros(len(corpus.fact_checks))
+
+    run = run_system(corpus, flat, post_ids, (0, 1, 2))
+    assert run.rows == {
+        seed: evaluate_scores(corpus, flat, post_ids, seed=seed) for seed in (0, 1, 2)
+    }
+    assert run.seconds >= 0.05  # six scoring calls of 10 ms each
+    assert 10 < run.peak_rss_mb < 1_000_000
