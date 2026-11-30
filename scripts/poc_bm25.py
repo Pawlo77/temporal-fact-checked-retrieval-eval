@@ -1,28 +1,22 @@
 """Run the BM25 proof of concept on MultiClaim v2; print JSON (scores only).
 
-Usage: uv run python scripts/poc_bm25.py [data/raw] [language[:n] ...]
+Usage: uv run python scripts/poc_bm25.py [data/raw] [language[:n] ...] [--results CSV]
 Monolingual slices (default pol eng); ``eng:3000`` samples 3000 queries. The query
 set is the dated posts with a gold fact-check, scored under the random,
 size-matched and causal pools. Reports wall time and peak memory too. Post text
-is read locally and never printed.
+is read locally and never printed. ``--results`` appends one row per pool and seed.
 """
 
+import argparse
 import csv
 import json
-import platform
-import resource
 import sys
-import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
 
-import numpy as np
-
+from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus
 from temporal_fact_checked_retrieval_eval.dataset.multiclaim import load_multiclaim
-from temporal_fact_checked_retrieval_eval.poc import did_interval, evaluate, summarise
-
-SEEDS = (0, 1, 2)
+from temporal_fact_checked_retrieval_eval.poc import bm25_score_fn, run_languages
 
 
 def _texts(
@@ -40,8 +34,8 @@ def _texts(
         }
 
 
-def main(root: Path, languages: list[str]) -> None:
-    """Print the summary of each language, one run per size-matched seed."""
+def load_v2(root: Path) -> tuple[DatedCorpus, dict[str, str], dict[str, str]]:
+    """Return the MultiClaim v2 corpus with its fact-check and post texts."""
     folder = root / "multiclaim_v2"
     corpus = load_multiclaim(
         fact_checks_csv=folder / "fact_checks.csv",
@@ -49,45 +43,34 @@ def main(root: Path, languages: list[str]) -> None:
         mapping_csv=folder / "fact_check_post_mapping.csv",
     )
     fc_texts = _texts(folder / "fact_checks.csv", "fact_check_id", ("claim", "title"))
-    post_texts = _texts(folder / "posts.csv", "post_id", ("post_body",))
-    by_lang: dict[str, list[dict[str, Any]]] = {}
-    out: dict[str, Any] = {
-        "hardware": platform.platform(),
-        "bm25": "bm25s default, \\w+ tokens",
-    }
-    for spec in languages:
-        lang, _, size = spec.partition(":")
-        sub = corpus.language_slice(lang)
-        queries = sorted({p.post_id for p in sub.pairs})
-        if size:
-            pick = np.random.default_rng(0).choice(
-                len(queries), int(size), replace=False
-            )
-            queries = [queries[i] for i in sorted(pick)]
-        start = time.perf_counter()
-        rows = {
-            seed: evaluate(sub, fc_texts, post_texts, queries, seed=seed)
-            for seed in SEEDS
-        }
-        by_lang[lang] = rows[SEEDS[0]]
-        runs = [summarise(rows[seed]) for seed in SEEDS]
-        out[spec] = {
-            "queries": len(queries),
-            "pool": len(sub.fact_checks),
-            "seconds": round(time.perf_counter() - start, 1),
-            "runs": runs,
-        }
-    if {"pol", "eng"} <= by_lang.keys():
-        out["did_pol_vs_eng"] = did_interval(by_lang["pol"], by_lang["eng"])
-    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    out["peak_rss_mb"] = round(
-        peak / (1 if sys.platform == "linux" else 1024) / 1024, 1
+    return corpus, fc_texts, _texts(folder / "posts.csv", "post_id", ("post_body",))
+
+
+def parser(
+    description: str | None, parents: Sequence[argparse.ArgumentParser] = ()
+) -> argparse.ArgumentParser:
+    """Return the arguments shared by the proof-of-concept scripts."""
+    args = argparse.ArgumentParser(description=description, parents=parents)
+    args.add_argument("root", type=Path, nargs="?", default=Path("data/raw"))
+    args.add_argument("languages", nargs="*", default=["pol", "eng"])
+    args.add_argument("--results", type=Path, help="CSV to append the result rows to")
+    return args
+
+
+def main() -> None:
+    """Print the summary of each language, one run per size-matched seed."""
+    args = parser(__doc__).parse_args()
+    corpus, fc_texts, post_texts = load_v2(args.root)
+    out = run_languages(
+        corpus,
+        args.languages,
+        lambda sub, _queries: bm25_score_fn(sub, fc_texts, post_texts),
+        system="bm25",
+        model_id="bm25s default, \\w+ tokens",
+        results=args.results,
     )
     print(json.dumps(out, indent=2))
 
 
 if __name__ == "__main__":
-    main(
-        Path(sys.argv[1] if len(sys.argv) > 1 else "data/raw"),
-        sys.argv[2:] or ["pol", "eng"],
-    )
+    main()

@@ -25,7 +25,7 @@ parent: "[[temporal-fact-checked-retrieval-eval]]"
 | [[src/temporal_fact_checked_retrieval_eval/orchestration/reproducibility.py]] | Environment reproducibility snapshots for MLflow runs. | 224 |
 | [[src/temporal_fact_checked_retrieval_eval/orchestration/tracking.py]] | Local MLflow tracking helpers for resumable runs. | 142 |
 | [[src/temporal_fact_checked_retrieval_eval/plotting.py]] | Shared plot style for consistent, publication-ready figures. | 78 |
-| [[src/temporal_fact_checked_retrieval_eval/poc.py]] | Proof of concept: one query set under three pools, and the shared results file. | 378 |
+| [[src/temporal_fact_checked_retrieval_eval/poc.py]] | Proof of concept: one query set under three pools, and the shared results file. | 430 |
 | [[src/temporal_fact_checked_retrieval_eval/protocols.py]] | Temporal retrieval protocols: causal pools and answerability. | 107 |
 | [[src/temporal_fact_checked_retrieval_eval/stats.py]] | Descriptive statistics of a dated corpus: class balance, order, answerability. | 141 |
 | [[src/temporal_fact_checked_retrieval_eval/training/__init__.py]] | Training loops and evaluation. | 3 |

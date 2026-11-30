@@ -4,6 +4,7 @@ import time
 from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -17,12 +18,13 @@ from temporal_fact_checked_retrieval_eval.dataset import (
 from temporal_fact_checked_retrieval_eval.poc import (
     ResultRow,
     append_results,
+    bm25_score_fn,
     did_interval,
-    evaluate,
     evaluate_scores,
     paired_permutation_p,
     read_results,
     result_rows,
+    run_languages,
     run_system,
     summarise,
     tokenize,
@@ -56,16 +58,18 @@ def _setup() -> tuple[DatedCorpus, dict[str, str], dict[str, str]]:
     return DatedCorpus(posts, fact_checks, pairs), fc_texts, post_texts
 
 
+def _evaluate(post_ids: list[str], seed: int = 0) -> list[dict[str, Any]]:
+    corpus, fc_texts, post_texts = _setup()
+    score_fn = bm25_score_fn(corpus, fc_texts, post_texts)
+    return evaluate_scores(corpus, score_fn, post_ids, seed=seed)
+
+
 def test_tokenize_lowercases_words() -> None:
     assert tokenize("Hello, WORLD-wide 2024!") == ["hello", "world", "wide", "2024"]
 
 
 def test_causal_pool_hides_later_gold_but_random_finds_it() -> None:
-    corpus, fc_texts, post_texts = _setup()
-    rows = {
-        r["post_id"]: r
-        for r in evaluate(corpus, fc_texts, post_texts, ["p_ok", "p_late"])
-    }
+    rows = {r["post_id"]: r for r in _evaluate(["p_ok", "p_late"])}
     assert rows["p_ok"]["answerable"] is True
     assert rows["p_ok"]["causal"] == 1.0
     assert rows["p_late"]["answerable"] is False
@@ -74,15 +78,13 @@ def test_causal_pool_hides_later_gold_but_random_finds_it() -> None:
 
 
 def test_size_matched_keeps_answerable_gold_and_pool_size() -> None:
-    corpus, fc_texts, post_texts = _setup()
-    rows = evaluate(corpus, fc_texts, post_texts, ["p_ok"], seed=3)
+    rows = _evaluate(["p_ok"], seed=3)
     assert rows[0]["size_matched"] == 1.0
     assert rows[0]["pool_size"] == 3  # f_early, f_noise1, f_noise2 are before the post
 
 
 def test_summarise_means_and_interval() -> None:
-    corpus, fc_texts, post_texts = _setup()
-    rows = evaluate(corpus, fc_texts, post_texts, ["p_ok", "p_late"])
+    rows = _evaluate(["p_ok", "p_late"])
     out = summarise(rows, resamples=200)
     assert out["causal"]["all"]["s10"] == 0.5
     assert out["causal"]["answerable"]["s10"] == 1.0
@@ -163,9 +165,8 @@ def test_results_round_trip_and_second_append_adds_no_header(tmp_path: Path) -> 
 
 
 def test_result_rows_gives_one_row_per_pool_and_answerable_flag() -> None:
-    corpus, fc_texts, post_texts = _setup()
     summary = summarise(
-        evaluate(corpus, fc_texts, post_texts, ["p_ok", "p_late"]),
+        _evaluate(["p_ok", "p_late"]),
         resamples=10,
         permutations=9,
     )
@@ -213,3 +214,31 @@ def test_run_system_scores_every_seed_and_measures_the_run() -> None:
     }
     assert run.seconds >= 0.05  # six scoring calls of 10 ms each
     assert 10 < run.peak_rss_mb < 1_000_000
+
+
+def test_run_languages_samples_reports_and_appends_rows(tmp_path: Path) -> None:
+    corpus, fc_texts, post_texts = _setup()
+    polish = DatedCorpus(
+        {k: replace(p, language="pol") for k, p in corpus.posts.items()},
+        {k: replace(f, language="pol") for k, f in corpus.fact_checks.items()},
+        corpus.pairs,
+    )
+    path = tmp_path / "new" / "results.csv"
+    out = run_languages(
+        polish,
+        ["pol", "pol:1"],
+        lambda sub, _queries: bm25_score_fn(sub, fc_texts, post_texts),
+        system="bm25",
+        model_id="bm25s",
+        results=path,
+    )
+    assert out["pol"]["queries"] == 2
+    assert out["pol:1"]["queries"] == 1
+    assert len(out["pol"]["runs"]) == 3
+    assert out["pol"]["runs"][0]["causal"]["all"]["s10"] == 0.5
+    rows = read_results(path)
+    assert len(rows) == 36  # 2 query sets x 3 seeds x 3 pools x 2 answerable flags
+    assert {(r.language, r.query_set) for r in rows} == {
+        ("pol", "pol"),
+        ("pol", "pol:1"),
+    }
