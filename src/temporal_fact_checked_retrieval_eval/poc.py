@@ -1,8 +1,11 @@
-"""BM25 proof of concept: one query set under random, size-matched and causal pools."""
+"""Proof of concept: one query set under three pools, and the shared results file."""
 
+import csv
 import re
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass, fields
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import bm25s  # type: ignore[import-untyped]
@@ -13,6 +16,55 @@ from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus, earliest_t
 PROTOCOLS = ("random", "size_matched", "causal")
 _EPOCH = datetime(1970, 1, 1)
 _TOKEN = re.compile(r"\w+")
+
+
+@dataclass(frozen=True, slots=True)
+class ResultRow:
+    """One aggregate result; holds no post text and no ids."""
+
+    system: str
+    model_id: str
+    language: str
+    pool: str
+    margin_days: int
+    query_set: str
+    n_queries: int
+    s10: float
+    mrr: float
+    answerable_only: bool
+    seed: int
+    git_commit: str
+
+
+def append_results(rows: Sequence[ResultRow], path: Path) -> None:
+    """Append ``rows`` to the CSV at ``path``; a new file starts with the header."""
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, [f.name for f in fields(ResultRow)])
+        if handle.tell() == 0:
+            writer.writeheader()
+        writer.writerows(asdict(row) for row in rows)
+
+
+def read_results(path: Path) -> list[ResultRow]:
+    """Read the rows written by :func:`append_results`."""
+    with path.open(newline="", encoding="utf-8") as handle:
+        return [
+            ResultRow(
+                system=r["system"],
+                model_id=r["model_id"],
+                language=r["language"],
+                pool=r["pool"],
+                margin_days=int(r["margin_days"]),
+                query_set=r["query_set"],
+                n_queries=int(r["n_queries"]),
+                s10=float(r["s10"]),
+                mrr=float(r["mrr"]),
+                answerable_only=r["answerable_only"] == "True",
+                seed=int(r["seed"]),
+                git_commit=r["git_commit"],
+            )
+            for r in csv.DictReader(handle)
+        ]
 
 
 def tokenize(text: str) -> list[str]:

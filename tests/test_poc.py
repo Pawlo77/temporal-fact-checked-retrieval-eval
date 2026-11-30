@@ -1,6 +1,8 @@
 """Tests for the BM25 proof of concept."""
 
+from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -12,10 +14,13 @@ from temporal_fact_checked_retrieval_eval.dataset import (
     Post,
 )
 from temporal_fact_checked_retrieval_eval.poc import (
+    ResultRow,
+    append_results,
     did_interval,
     evaluate,
     evaluate_scores,
     paired_permutation_p,
+    read_results,
     summarise,
     tokenize,
 )
@@ -129,3 +134,26 @@ def test_evaluate_scores_uses_the_given_scores_under_every_pool() -> None:
     assert rows["p_ok"]["causal"] == 1.0
     assert rows["p_late"]["random"] == 1.0
     assert rows["p_late"]["causal"] == 0.0
+
+
+def test_results_round_trip_and_second_append_adds_no_header(tmp_path: Path) -> None:
+    path = tmp_path / "results.csv"
+    first = ResultRow(
+        system="bm25",
+        model_id="bm25s",
+        language="pol",
+        pool="causal",
+        margin_days=0,
+        query_set="pol:200",
+        n_queries=200,
+        s10=1 / 3,
+        mrr=0.1,
+        answerable_only=False,
+        seed=0,
+        git_commit="abc123",
+    )
+    second = replace(first, answerable_only=True, s10=1.0)
+    append_results([first], path)
+    append_results([second], path)
+    assert read_results(path) == [first, second]
+    assert len(path.read_text(encoding="utf-8").splitlines()) == 3
