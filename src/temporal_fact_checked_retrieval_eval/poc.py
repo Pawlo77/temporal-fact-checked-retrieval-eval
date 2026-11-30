@@ -307,3 +307,38 @@ def summarise(
             for n in ("random", "size_matched")
         }
     return out
+
+
+def result_rows(
+    summary: Mapping[str, Any],
+    *,
+    system: str,
+    model_id: str,
+    language: str,
+    query_set: str,
+    seed: int,
+    git_commit: str,
+    margin_days: int = 0,
+) -> list[ResultRow]:
+    """Turn :func:`summarise` output into one row per pool and answerable flag.
+
+    ``query_set`` is the language, plus the size if sampled, such as ``eng:3000``.
+    """
+    return [
+        ResultRow(
+            system=system,
+            model_id=model_id,
+            language=language,
+            pool=pool,
+            margin_days=margin_days,
+            query_set=query_set,
+            n_queries=summary[count],
+            s10=summary[pool][label]["s10"],
+            mrr=summary[pool][label]["mrr"],
+            answerable_only=label == "answerable",
+            seed=seed,
+            git_commit=git_commit,
+        )
+        for pool in PROTOCOLS
+        for label, count in (("all", "n"), ("answerable", "n_answerable"))
+    ]

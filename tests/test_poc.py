@@ -21,6 +21,7 @@ from temporal_fact_checked_retrieval_eval.poc import (
     evaluate_scores,
     paired_permutation_p,
     read_results,
+    result_rows,
     summarise,
     tokenize,
 )
@@ -157,3 +158,40 @@ def test_results_round_trip_and_second_append_adds_no_header(tmp_path: Path) -> 
     append_results([second], path)
     assert read_results(path) == [first, second]
     assert len(path.read_text(encoding="utf-8").splitlines()) == 3
+
+
+def test_result_rows_gives_one_row_per_pool_and_answerable_flag() -> None:
+    corpus, fc_texts, post_texts = _setup()
+    summary = summarise(
+        evaluate(corpus, fc_texts, post_texts, ["p_ok", "p_late"]),
+        resamples=10,
+        permutations=9,
+    )
+    rows = result_rows(
+        summary,
+        system="bm25",
+        model_id="bm25s",
+        language="pol",
+        query_set="pol",
+        seed=2,
+        git_commit="abc123",
+    )
+    by_key = {(r.pool, r.answerable_only): r for r in rows}
+    assert len(rows) == len(by_key) == 6
+    assert by_key["causal", False] == ResultRow(
+        system="bm25",
+        model_id="bm25s",
+        language="pol",
+        pool="causal",
+        margin_days=0,
+        query_set="pol",
+        n_queries=2,
+        s10=0.5,
+        mrr=0.5,
+        answerable_only=False,
+        seed=2,
+        git_commit="abc123",
+    )
+    answerable = by_key["causal", True]
+    assert (answerable.n_queries, answerable.s10, answerable.mrr) == (1, 1.0, 1.0)
+    assert by_key["random", False].s10 == 1.0

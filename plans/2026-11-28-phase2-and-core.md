@@ -151,8 +151,8 @@ Uses `DatedCorpus.language_slice` from Part 1, Task 1.
 
 - [x] **Step 1:** Test: a `ResultRow` dataclass (system, model id, language, pool, margin days, query set, n queries, S@10, MRR, answerable-only flag, seed, git commit) written by `append_results(rows, path)` to CSV and read back unchanged; a second call appends without a second header. Run; it fails.
 - [x] **Step 2:** Implement the dataclass and the writer with the stdlib `csv` module. Run the test.
-- [ ] **Step 3:** Test: `summarise` output converts to `ResultRow`s, one per pool and answerable flag. Implement the conversion. Run the test.
-- [ ] **Step 4:** `make check`.
+- [x] **Step 3:** Test: `summarise` output converts to `ResultRow`s, one per pool and answerable flag. Implement the conversion. Run the test.
+- [x] **Step 4:** `make check`.
 
 ### Task 2: One runner for all systems
 
