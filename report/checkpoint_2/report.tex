@@ -115,7 +115,7 @@ Let $G(q)$ be the gold items for query~$q$ and $r_q$ the rank of the first gold 
 \emph{MAP@k} averages, over queries, precision at each relevant hit within the top~$k$ (plain MAP uses the full list).
 \emph{P@k} / \emph{R@k}: fraction of the top~$k$ that are relevant / fraction of all gold recovered in the top~$k$.
 \emph{Macro-F1}: unweighted mean of per-class F1 (classification, not ranking).
-\emph{NDCG}: gain discounted by rank and normalised by the ideal ranking.
+\emph{NDCG} (normalised discounted cumulative gain): gain discounted by rank and normalised by the ideal ranking.
 \emph{Leak rate}: share of claims whose later fact-check evidence already appears in search snippets~\cite{glockner2022missing}.
 
 \begin{table*}[!t]
@@ -274,7 +274,7 @@ BM25 (bm25s, original-language words), multilingual-e5-large and, for Polish, mm
 Unconditionally S@10 falls from 0.631 to 0.091 for Polish and from 0.553 to 0.051 for English, a Polish--English difference-in-differences of $-0.037$ (95\% bootstrap interval $[-0.062,-0.010]$).
 On answerable queries the causal pool costs little: 0.829 to 0.822 for Polish (152 queries) and 0.519 to 0.492 for English (2,364), so the drop is almost all answerability; English size-matched pools are easier than causal ones (0.528 vs 0.492), in the direction of H2.
 Paired permutation tests (10,000 sign flips) give $p<0.001$ for random vs causal and for size-matched vs causal unconditionally in both languages; on answerable queries the Polish difference is not significant (a single discordant query) and the English one is ($p<0.001$).
-Document-frequency statistics come from the full corpus, so the causal pool still shares future statistics.
+Document-frequency statistics come from the full corpus, so the causal pool still shares future statistics; a control with statistics from earlier fact-checks only is planned for W4.
 Of the 152 Polish answerable posts, 138 have their gold fact-check less than a day before the post, where time zones are undocumented, so the Polish causal result is fragile.
 The learned encoders show the same pattern: unconditionally the causal pool cuts S@10 from 0.754 to 0.093 (e5) and from 0.752 to 0.093 (mmlw) for Polish and from 0.646 to 0.062 (e5) for English, while on answerable queries the causal pool equals the random one (0.836 for Polish, 152 queries; 0.591 vs 0.591 for English e5, 2,364 queries), so the loss is again answerability, not ranking.
 The e5 Polish--English difference-in-differences is $-0.077$ (95\% bootstrap interval $[-0.102,-0.049]$), twice the BM25 one: the larger Polish penalty agrees with H3, but its being larger for e5 than for BM25 goes against the part of H3 that expects it mostly for lexical BM25.
@@ -401,7 +401,7 @@ Internal work finishes before Christmas; course checkpoints: mid-term video 18~N
 \item \textbf{W1 (to 18~Nov):} date audit of 100 URLs per language (Florek).
 \item \textbf{W2 (to 25~Nov):} BM25 and multilingual-e5 on all three pools, PL and EN (Pozorski); mmlw and reranker, graphics-processing-unit (GPU) runs (Florek).
 \item \textbf{W3 (to 2~Dec):} causal and size-matched runs for all four systems (Jarosz); Phase~2 report and proof-of-concept (PoC) table (Cwalina).
-\item \textbf{W4 (to 9~Dec):} bootstrap intervals and difference-in-differences (Florek); gap decomposition with covariates (Pozorski).
+\item \textbf{W4 (to 9~Dec):} bootstrap intervals and difference-in-differences (Florek); BM25 leakage control with term statistics from earlier fact-checks only (Florek); gap decomposition with covariates (Pozorski).
 \item \textbf{W5 (to 16~Dec):} 50 failure annotations and codebook (Cwalina; Florek second annotator); judge validation (Jarosz).
 \item \textbf{W6 (to 23~Dec):} release check of the code (Pozorski); write-up (Cwalina).
 \end{itemize}
