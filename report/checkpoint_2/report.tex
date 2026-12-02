@@ -77,7 +77,7 @@ Random splits overestimate performance~\cite{sogaard2021random}, which motivates
 We summarise fifteen prior works and, after the Phase~1 review, four more.
 Table~\ref{tab:sota} lists the published numbers we compare on one 0--1 scale, with the dataset and the split or evaluation condition named for every value (``no split'' where the source has none).
 No PFCR evaluation we found restricts the fact-check index \emph{per query} to documents published before the post.
-A search on 11~Nov 2026 (OpenAlex, arXiv and forward citations of ten seed papers; works since 2019; queries in \path{research/protocols/causal-index-pfcr.yaml}) returned 1,738 records, 1,114 unique, 240 after keyword screening and 6 read at abstract level; none restricts the PFCR index per query. The closest restrict evidence to what predates the claim in verification~\cite{wu2026nohindsight} or fence citation context in case-law retrieval, whose benchmark already limits each query's candidates to earlier cases~\cite{liu2026fenced}.
+A search on 11~Nov 2026 (OpenAlex, arXiv and forward citations of ten seed papers; works since 2019; queries in \path{research/protocols/causal-index-pfcr.yaml}) returned 1,738 records, 1,114 unique, 240 after keyword screening and 6 read at abstract level; none restricts the PFCR index per query. The closest works restrict evidence to what predates the claim in verification~\cite{wu2026nohindsight} or fence citation context in case-law retrieval, whose benchmark already limits each query's candidates to earlier cases~\cite{liu2026fenced}.
 
 \paragraph{PFCR task and shared tasks.}
 \newcite{shaar2020that} define PFCR as ranking verified claims for a social-media or debate input; on Snopes tweets and PolitiFact debate sentences, BM25 plus a ranking support vector machine (rankSVM) reaches MRR 0.788 and S@10 0.915 on the Snopes test (BM25 top-50 rerank).
@@ -209,7 +209,7 @@ SemEval posts have similar lengths and no duplicates, but only 33 Polish and 72 
 
 \begin{table*}[!t]
 \centering
-\caption{Exploratory statistics of the monolingual slices, measured with \texttt{scripts/corpus\_stats.py}. Tokens are word tokens of the normalised text (Unicode NFKC, case-folded, URLs removed); SemEval texts are the original-language field. Duplicates share a normalised text. Answerable: a gold fact-check predates the post by more than the margin.}
+\caption{Exploratory statistics of the monolingual slices, measured with \texttt{scripts/corpus\_stats.py}. Tokens are word tokens of the normalised text (Unicode compatibility normalisation, NFKC; case-folded, URLs removed); SemEval texts are the original-language field. Duplicates share a normalised text. Answerable: a gold fact-check predates the post by more than the margin.}
 \label{tab:eda}
 \small
 \setlength{\tabcolsep}{3pt}
@@ -417,7 +417,7 @@ Main risks: the Polish answerable count is 152 posts at margin 0, barely above 1
 \toprule
 Member & Named tasks & Hours \\
 \midrule
-Pawe{\l} Pozorski & research plan and topic notes, paper notes in \texttt{research/}, EDEN compute notes, README, template updates; data, protocol and SOTA sections; Phase~2 revision: feedback note, response plan, rebuttal, corpus statistics, novelty search, BM25 proof of concept, permutation test & 15 \\
+Pawe{\l} Pozorski & research plan and topic notes, paper notes in \texttt{research/}, notes on EDEN, the faculty's computing cluster, README, template updates; data, protocol and SOTA sections; Phase~2 revision: feedback note, response plan, rebuttal, corpus statistics, novelty search, BM25 proof of concept, permutation test & 15 \\
 Mateusz Jarosz & adopted the ACL report template and the grading handbook note; data layer (MultiClaim v1/v2 and SemEval loaders, strict-causal and size-matched pools, answerable rate, exploratory data analysis (EDA) notebooks, container recipes); systems and SOTA sections & 10 \\
 Pawe{\l} Florek & Phase~1 report update and timeline; evaluation section, pipeline figure and LaTeX; LLM-use and contribution sections; Phase~2: exploratory statistics, leakage checks and length histogram (code, table, text), system settings, splits and metrics text, runtime table, reproducible README, rebuttal rows for the supervisor meeting and the video questions & 5 \\ % TODO hours: 5 predates the Phase 2 work
 Jan Cwalina & drafting and polish of the Phase~1 report text & 5 \\
