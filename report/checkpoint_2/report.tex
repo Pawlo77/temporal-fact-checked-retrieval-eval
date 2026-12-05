@@ -10,6 +10,7 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{multirow}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
 
@@ -23,7 +24,6 @@
 Temporal Evaluation of Fact-Checked Claim Retrieval\\
 Project Proposal for NLP Course, Winter 2026/27\\ (revised after Phase~1 feedback; point-by-point answers in \texttt{rebuttal.pdf})}
 
-% TODO: fix folder order surname_surname_surname_surname; restore emails when needed.
 \author{
   Pawe{\l} Pozorski
   \And
@@ -68,6 +68,7 @@ We ask how much reported performance survives a time-respecting index, and why i
 Most MultiClaim gold pairs are post-before-fact-check (H1); on answerable queries, time-local distractors are harder than a size-matched random pool (H2); Polish shows a larger causal penalty than English, especially for lexical BM25 (H3); fine-tuned retrievers lose more under chronological training than zero-shot ones~\cite{shaar2022role} (H4).
 
 Whether large language model (LLM) rerankers gain on facts seen in pretraining is left to future work.
+No system is trained in this phase, so H4 and the training-leakage part of RQ2 are not tested here.
 Language and retrieval bias across languages is analysed by \newcite{vykopal2026investigating} and is out of scope here; we only compare each language with itself over time.
 Random splits overestimate performance~\cite{sogaard2021random}, which motivates the time-respecting split.
 
@@ -76,7 +77,7 @@ Random splits overestimate performance~\cite{sogaard2021random}, which motivates
 We summarise fifteen prior works and, after the Phase~1 review, four more.
 Table~\ref{tab:sota} lists the published numbers we compare on one 0--1 scale, with the dataset and the split or evaluation condition named for every value (``no split'' where the source has none).
 No PFCR evaluation we found restricts the fact-check index \emph{per query} to documents published before the post.
-A search on 11~Nov 2026 (OpenAlex, arXiv and forward citations of ten seed papers; works since 2019; queries in \path{research/protocols/causal-index-pfcr.yaml}) returned 1,738 records, 1,114 unique, 240 after keyword screening and 6 read at abstract level; none restricts the PFCR index per query. The closest restrict evidence to what predates the claim in verification~\cite{wu2026nohindsight} or fence citation context in case-law retrieval, whose benchmark already limits each query's candidates to earlier cases~\cite{liu2026fenced}.
+A search on 11~Nov 2026 (OpenAlex, arXiv and forward citations of ten seed papers; works since 2019; queries in \path{research/protocols/causal-index-pfcr.yaml}) returned 1,738 records, 1,114 unique, 240 after keyword screening and 6 read at abstract level; none restricts the PFCR index per query. The closest works restrict evidence to what predates the claim in verification~\cite{wu2026nohindsight} or fence citation context in case-law retrieval, whose benchmark already limits each query's candidates to earlier cases~\cite{liu2026fenced}.
 
 \paragraph{PFCR task and shared tasks.}
 \newcite{shaar2020that} define PFCR as ranking verified claims for a social-media or debate input; on Snopes tweets and PolitiFact debate sentences, BM25 plus a ranking support vector machine (rankSVM) reaches MRR 0.788 and S@10 0.915 on the Snopes test (BM25 top-50 rerank).
@@ -92,7 +93,7 @@ A search on 11~Nov 2026 (OpenAlex, arXiv and forward citations of ten seed paper
 \newcite{vykopal2025large} release AMC-16K (16k human Yes/No pairs from MultiClaim; 16\% relevant overall) and evaluate LLMs as relevance detectors; best Macro-F1 0.825 on the monolingual half (Mistral Large few-shot).
 
 \paragraph{Closest temporal precedents for PFCR.}
-\newcite{shaar2022role} add transcript context and a debate-level chronological train/test split on PolitiFact; the prior SOTA reranker drops from MAP 0.602 (sentence-level random) to 0.429 (debate chrono) without restricting the claim pool by date.
+\newcite{shaar2022role} add transcript context and a debate-level chronological train/test split on PolitiFact; the prior state-of-the-art (SOTA) reranker drops from MAP 0.602 (sentence-level random) to 0.429 (debate chrono) without restricting the claim pool by date.
 
 \paragraph{Time-respecting IR and verification (not PFCR index filtering).}
 \newcite{ounis2011overview} define the 2011 Microblog track of the Text REtrieval Conference (TREC) real-time search with a compulsory run that bans future tweets and future corpus statistics; best compulsory P@30 is 0.4551.
@@ -114,7 +115,7 @@ Let $G(q)$ be the gold items for query~$q$ and $r_q$ the rank of the first gold 
 \emph{MAP@k} averages, over queries, precision at each relevant hit within the top~$k$ (plain MAP uses the full list).
 \emph{P@k} / \emph{R@k}: fraction of the top~$k$ that are relevant / fraction of all gold recovered in the top~$k$.
 \emph{Macro-F1}: unweighted mean of per-class F1 (classification, not ranking).
-\emph{NDCG}: gain discounted by rank and normalised by the ideal ranking.
+\emph{NDCG} (normalised discounted cumulative gain): gain discounted by rank and normalised by the ideal ranking.
 \emph{Leak rate}: share of claims whose later fact-check evidence already appears in search snippets~\cite{glockner2022missing}.
 
 \begin{table*}[!t]
@@ -153,6 +154,8 @@ Work & Metric & Value & Dataset / split or condition \\
 This work & S@10 & 0.631 / 0.091 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, BM25 \\
 This work & S@10 & 0.553 / 0.051 & MultiClaim v2 English, 22,600 queries / random vs causal pool, BM25 \\
 This work & S@10 & 0.754 / 0.093 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, multilingual-e5-large \\
+This work & S@10 & 0.646 / 0.062 & MultiClaim v2 English, 22,600 queries / random vs causal pool, multilingual-e5-large \\
+This work & S@10 & 0.752 / 0.093 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, mmlw-retrieval-roberta-large \\
 \cite{vykopal2026investigating} & S@10 & 0.829 & MultiClaim test split, 1,239 pairs / all fact-checks, multilingual-e5 \\
 \cite{kazemi2021claim} & F1 & 0.885 & claim similarity set, 2,343 pairs / 10-fold cross-validation, AdaBoost on features of a distilled multilingual encoder \\
 \cite{sogaard2021random} & error reduction & 0.808 / 0.450 & SentEval bigram shift / random split vs new Gutenberg sample, BERT \\
@@ -197,16 +200,66 @@ Failure annotations & 50 queries (25 PL, 25 EN) & one code per newly failing que
 }
 \end{table*}
 
+Table~\ref{tab:eda} compares the monolingual v2 slices with the SemEval-2025 test set.
+Post lengths are heavy-tailed in both languages (Figure~\ref{fig:lengths}): the median is 32 words for Polish and 26 for English, and the 90th percentile 152 and 120.
+Verbatim duplicates are rare: under 1\% of posts (0.78\% Polish, 0.99\% English in v2) and at most 0.28\% of fact-checks share a normalised text.
+Some posts repeat the claim of their gold fact-check verbatim: 37 of 1,550 Polish pairs (2.4\%) and 29 of 28,533 English pairs (0.1\%), so copied text makes part of the Polish retrieval task trivial; paraphrased copies are not detected by this check.
+All 8,276 SemEval test posts also occur verbatim in v2, so SemEval is an overlapping comparison set, not an independent one, and must not serve as held-out data for anything tuned on v2.
+SemEval posts have similar lengths and no duplicates, but only 33 Polish and 72 English test posts are answerable at margin 0, too few for a causal comparison on that set.
+
+\begin{table*}[!t]
+\centering
+\caption{Exploratory statistics of the monolingual slices, measured with \texttt{scripts/corpus\_stats.py}. Tokens are word tokens of the normalised text (Unicode compatibility normalisation, NFKC; case-folded, URLs removed); SemEval texts are the original-language field. Duplicates share a normalised text. Answerable: a gold fact-check predates the post by more than the margin.}
+\label{tab:eda}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{MultiClaim v2} & \multicolumn{2}{c}{SemEval-2025 T7 test} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+& PL & EN & PL & EN \\
+\midrule
+Posts & 1,406 & 24,004 & 499 & 497 \\
+Fact-checks & 9,044 & 166,430 & 8,796 & 145,287 \\
+Post tokens, median / p90 & 32 / 152 & 26 / 120 & 33 / 134 & 25 / 133 \\
+FC tokens, median / p90 & 28 / 46 & 27 / 47 & 27 / 45 & 27 / 49 \\
+Duplicated posts (groups) & 11 (4) & 238 (97) & 0 & 0 \\
+Duplicated FC (groups) & 6 (3) & 468 (234) & 6 (3) & 294 (147) \\
+Gold FC per post, mean & 1.13 & 1.26 & 1.13 & 1.48 \\
+Answerable posts, 0 / 1 / 7 d & 11.1 / 1.0 / 0.7\% & 10.5 / 4.7 / 2.5\% & 6.6 / 1.6 / 1.2\% & 14.5 / 6.8 / 3.6\% \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \section{Concept, methodology and work plan}
 \label{sec:plan}
 \paragraph{Pipeline.}
 Figure~\ref{fig:pipeline} summarises the evaluation path.
 Systems (committed core, four): BM25; multilingual-e5-large~\cite{wang2024multilingual}; the Polish--English retrieval encoder mmlw-retrieval-roberta-large (chosen over the Language-agnostic BERT Sentence Embedding, LaBSE, because it was trained on Polish--English pairs); bge-reranker-v2-m3 on the top~100~\cite{chen2024m3}.
 Protocols: full-pool random; strict causal $P(q)$; size-matched random of $|P(q)|$.
+Table~\ref{tab:settings} lists the settings of every system.
 Compute: local open-weight models only; no commercial LLM API on post text.
 
+\begin{table*}[!t]
+\centering
+\caption{Systems and settings. The query is the original post body and the document is the claim followed by the title. No system is trained or tuned by us: all settings are fixed, and the encoders were fine-tuned for retrieval by their authors and are used as released. Model revisions are not yet pinned.}
+\label{tab:settings}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{1.5cm}p{1.8cm}p{6.8cm}p{4.9cm}@{}}
+\toprule
+System & Method class & Implementation or model id & Settings \\
+\midrule
+BM25 & lexical & bm25s 0.3.16, Lucene variant & $k_1=1.5$, $b=0.75$; lowercased word tokens; no stemming or stopword removal; term statistics from the full language slice \\
+e5 & fine-tuned encoder (dense bi-encoder) & \path{intfloat/multilingual-e5-large} & prefixes \texttt{query:} and \texttt{passage:}; normalised embeddings, dot product; batch 128 \\
+mmlw & fine-tuned encoder (dense bi-encoder) & \path{sdadas/mmlw-retrieval-roberta-large} & query prefix \texttt{zapytanie:}, no document prefix; first-token pooling; at most 512 tokens; normalised embeddings, dot product; batch 128 \\
+reranker (planned) & cross-encoder & \path{BAAI/bge-reranker-v2-m3} & rescores the first-stage top 100; not yet implemented \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \paragraph{Primary metric.}
-The central claim is the Polish--English difference-in-differences of unconditional S@10 between the random and the strict causal pool (unanswerable queries count as misses).
+The central claim is the Polish--English difference-in-differences of unconditional S@10 between the random and the strict causal pool (unanswerable queries count as misses), over 1,367 Polish and 22,600 English queries.
 MRR and the answerable-only versions are secondary.
 The per-language answerable rate is the first result reported.
 All protocols are scored on one fixed query set per language, so the random, size-matched and causal pools differ only in the index.
@@ -217,16 +270,17 @@ Posts with an earlier gold fact-check (margin 0), as a share of posts with a gol
 With margins of 1 and 7 days the Polish count falls to 14 and 9 posts and the English count to 1,058 and 567.
 
 \paragraph{Proof of concept.}
-BM25 (bm25s, original-language words), multilingual-e5-large and, for Polish, mmlw-retrieval-roberta-large score one fixed query set per language, the posts with a same-language gold fact-check, under the three pools (Table~\ref{tab:poc}); the bge reranker is not yet run; intervals are paired bootstrap over queries (1,000 resamples), and the size-matched pool is averaged over three seeds.
+BM25 (bm25s, original-language words), multilingual-e5-large and, for Polish, mmlw-retrieval-roberta-large score one fixed query set per language, the posts with a same-language gold fact-check, under the three pools (Table~\ref{tab:poc}; the full pools hold 9,044 Polish and 166,430 English fact-checks); the bge reranker is not yet run; intervals are paired bootstrap over queries (1,000 resamples), and the size-matched pool is averaged over three seeds.
 Unconditionally S@10 falls from 0.631 to 0.091 for Polish and from 0.553 to 0.051 for English, a Polish--English difference-in-differences of $-0.037$ (95\% bootstrap interval $[-0.062,-0.010]$).
 On answerable queries the causal pool costs little: 0.829 to 0.822 for Polish (152 queries) and 0.519 to 0.492 for English (2,364), so the drop is almost all answerability; English size-matched pools are easier than causal ones (0.528 vs 0.492), in the direction of H2.
 Paired permutation tests (10,000 sign flips) give $p<0.001$ for random vs causal and for size-matched vs causal unconditionally in both languages; on answerable queries the Polish difference is not significant (a single discordant query) and the English one is ($p<0.001$).
-Document-frequency statistics come from the full corpus, so the causal pool still shares future statistics.
+Document-frequency statistics come from the full corpus, so the causal pool still shares future statistics; a control with statistics from earlier fact-checks only is planned for W4.
 Of the 152 Polish answerable posts, 138 have their gold fact-check less than a day before the post, where time zones are undocumented, so the Polish causal result is fragile.
 The learned encoders show the same pattern: unconditionally the causal pool cuts S@10 from 0.754 to 0.093 (e5) and from 0.752 to 0.093 (mmlw) for Polish and from 0.646 to 0.062 (e5) for English, while on answerable queries the causal pool equals the random one (0.836 for Polish, 152 queries; 0.591 vs 0.591 for English e5, 2,364 queries), so the loss is again answerability, not ranking.
-The e5 Polish--English difference-in-differences is $-0.077$ (95\% bootstrap interval $[-0.102,-0.049]$), twice the BM25 one, in the direction of H3.
+The e5 Polish--English difference-in-differences is $-0.077$ (95\% bootstrap interval $[-0.102,-0.049]$), twice the BM25 one: the larger Polish penalty agrees with H3, but its being larger for e5 than for BM25 goes against the part of H3 that expects it mostly for lexical BM25.
+Part of it may reflect the higher Polish score on the much smaller random pool.
 Permutation tests give $p<0.001$ for random vs causal unconditionally for every system and language.
-The three runs with their tests took on a laptop (macOS, arm64): BM25 5\,s (Polish) and 23\,min (English), peak 1.1\,GB; mmlw Polish 4.3\,min, peak 1.1\,GB; e5 Polish 7.4\,min and English 2.4\,h, peak 1.9\,GB.
+Table~\ref{tab:runtime} gives runtime and memory.
 
 \begin{table*}[!t]
 \centering
@@ -246,18 +300,59 @@ mmlw, Polish (1,367; 152) & 0.752 [0.730, 0.775] & 0.583 & 0.093 [0.078, 0.109] 
 \end{tabular}
 \end{table*}
 
+\begin{table}[!t]
+\centering
+\caption{Inference time and peak memory of the 11~Nov runs on a laptop with an Apple M4 chip and 16\,GB of memory (macOS, arm64). Training time is zero: no system is trained. BM25 time covers three indexing and scoring passes (one per seed) and the tests; encoder time covers encoding and three scoring passes, without model loading and tests. Memory is the peak resident memory of the process, one value per system, and may miss memory used by a graphics processor.}
+\label{tab:runtime}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+System, language & Queries & Time & Memory \\
+\midrule
+BM25, Polish & 1,367 & 5\,s & \multirow{2}{*}{1.1\,GB} \\
+BM25, English & 22,600 & 23\,min & \\
+e5, Polish & 1,367 & 7.4\,min & \multirow{2}{*}{1.9\,GB} \\
+e5, English & 22,600 & 2.4\,h & \\
+mmlw, Polish & 1,367 & 4.3\,min & 1.1\,GB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Splits.}
+Each language has one fixed query set: every dated v2 post with a same-language gold fact-check (1,367 Polish, 22,600 English).
+There is no training, development or test split because no system is trained or tuned; the protocols differ only in the candidate pool.
+\emph{Random} is the full same-language pool (9,044 Polish, 166,430 English fact-checks).
+\emph{Strict causal} keeps the fact-checks dated before the query; undated fact-checks never enter it.
+\emph{Size-matched} has as many candidates as the causal pool: it keeps the query's earlier gold fact-checks and fills the rest by uniform sampling from all other fact-checks, with seeds 0, 1 and 2.
+Every fact-check of the language is scored, and the date mask of the query is applied before the top~10 is taken, so a later fact-check never occupies a rank.
+All retrieval scores so far use margin 0; for margins of 1 and 7 days only the answerable counts are measured.
+
 \paragraph{Dates and ties.}
 A fact-check or post may carry several dated instances, so we take the earliest instance, at full second precision, as its time; $P(q)$ uses the strict inequality $t_f<t_q$ (margin 0), so a fact-check enters only if it was published earlier, ties are excluded, and a same-day fact-check published earlier counts.
-Sensitivity runs shrink the pool by margins of 1 and 7 days ($t_f<t_q-m$) and use a conservative and a liberal bound (latest vs earliest instance); we report the answerable rate and headline scores under both, and the share of queries whose pool membership flips.
-100 dates per language are checked against live URLs; undated posts are dropped and counted.
-A post whose only earlier debunk is missing from the corpus counts as unanswerable; we count such cases and report them as a source of false failures.
+Planned sensitivity runs will shrink the pool by margins of 1 and 7 days ($t_f<t_q-m$) and use a conservative and a liberal bound (latest vs earliest instance), reporting headline scores and the share of queries whose pool membership flips; so far only the answerable counts under the margins are measured.
+An audit of 100 dates per language against live URLs is planned and not yet done; undated posts are dropped and counted.
+A post whose only earlier debunk is missing from the corpus counts as unanswerable; the planned failure coding has a missing-label code for such cases.
+
+\paragraph{Points from the mid-term Q\&A.}
+Counts below are from \texttt{scripts/qa\_stats.py}.
+With gold in any language, 161, 20 and 15 Polish and 2,631, 1,111 and 584 English posts are answerable at margins of 0, 1 and 7 days, so about nine in ten Polish cases depend on sub-day timing and any Polish result on answerable queries with a margin is descriptive.
+Only 6 Polish posts have an earlier English gold fact-check, so labelled English debunks rescue few posts; unlabelled ones are not measured.
+Word overlap between post and gold of at least 0.5 (Jaccard, claim and title) occurs in 9.4\% of Polish and 2.6\% of English later or same-day pairs; quotes are not removed.
+The corpus holds one text snapshot per fact-check, so a claim or title edited after the post cannot be detected.
+Encoder pretraining may include the fact-checks, and no check after the model release date is run.
+Success at 10 is kept for comparability with published results; Success at 5 is not reported.
 
 \paragraph{Metrics.}
 Chosen before results (MultiClaim / SemEval-2025 convention~\cite{pikuliak2023multilingual,peng2025semeval}).
 Let $G(q)$ be the gold fact-checks for query~$q$ and $r_q$ the rank of the first gold hit ($1/r_q=0$ if none).
-\emph{S@10} is the fraction of queries with $r_q\le 10$; \emph{MRR} is the mean of $1/r_q$.
+\emph{S@10}, the primary metric, is the fraction of queries with $r_q\le 10$; \emph{MRR} is the mean of $1/r_q$ with ranks beyond 10 counted as zero (MRR@10).
 \emph{Answerable rate} is the share of queries with $G(q)\cap P(q)\ne\emptyset$ under the causal pool.
-We report both unconditionally (unanswerable queries count as misses) and on answerable queries only; intervals by paired bootstrap over queries and p-values by a paired permutation test~\cite{urbano2019statistical}; Polish--English contrast via difference-in-differences.
+We report both unconditionally (unanswerable queries count as misses) and on answerable queries only.
+Intervals are 95\% percentile intervals from a paired bootstrap over queries (1,000 resamples shared by all pools).
+The p-values compare the random and the size-matched pool with the causal pool on S@10 by a paired permutation test (10,000 sign flips)~\cite{urbano2019statistical}; they are not yet corrected for multiple comparisons.
+The Polish--English contrast is the difference-in-differences of unconditional S@10, causal minus random, with queries resampled independently in each language.
+The bootstrap does not yet account for queries that share a gold fact-check; a cluster bootstrap and Holm correction are planned.
 
 \begin{figure*}[t]
 \centering
@@ -272,7 +367,7 @@ We report both unconditionally (unanswerable queries count as misses) and on ans
 \node[box] (data) {Dated posts + fact-checks};
 \node[box, right=of data] (proto) {Pools: random, size-matched, causal $P(q)$};
 \node[box, right=of proto] (sys) {BM25, e5, mmlw, reranker};
-\node[box, right=of sys] (met) {S@10, MRR, answerable rate, intervals};
+\node[box, right=of sys] (met) {S@10, MRR, answerable rate, bootstrap intervals};
 \node[box, text width=5.2cm, below=2.2cm of $(proto)!0.5!(sys)$] (gap)
   {Gap decomposition + 50 failure codes};
 \draw[arr] (data) -- (proto);
@@ -285,6 +380,13 @@ We report both unconditionally (unanswerable queries count as misses) and on ans
 \label{fig:pipeline}
 \end{figure*}
 
+\begin{figure}[!t]
+\centering
+\includegraphics{figures/post_lengths.png}
+\caption{Length of the 1,406 Polish and 24,004 English dated MultiClaim v2 posts in words of the normalised text, as the share of posts per doubling bin (logarithmic axis). Not shown: 6 Polish and 62 English posts with no word left or more than 1,024 words.}
+\label{fig:lengths}
+\end{figure}
+
 \paragraph{Concrete success deliverables.}
 (1)~Code that rebuilds the causal split from the restricted data; id lists stay confidential at the dataset authors' request, post text is never released.
 (2)~Shared results table: $\geq$4 systems $\times$ random vs causal $\times$ Polish and English, with bootstrap intervals; central number = extra Polish temporal cost.
@@ -295,9 +397,9 @@ Internal work finishes before Christmas; course checkpoints: mid-term video 18~N
 \begin{itemize}
 \setlength\itemsep{0pt}
 \item \textbf{W1 (to 18~Nov):} date audit of 100 URLs per language (Florek).
-\item \textbf{W2 (to 25~Nov):} BM25 and multilingual-e5 on all three pools, PL and EN (done 11~Nov, run by Pozorski); mmlw and reranker, graphics-processing-unit (GPU) runs (Florek).
+\item \textbf{W2 (to 25~Nov):} BM25 and multilingual-e5 on all three pools, PL and EN (Pozorski); mmlw and reranker, graphics-processing-unit (GPU) runs (Florek).
 \item \textbf{W3 (to 2~Dec):} causal and size-matched runs for all four systems (Jarosz); Phase~2 report and proof-of-concept (PoC) table (Cwalina).
-\item \textbf{W4 (to 9~Dec):} bootstrap intervals and difference-in-differences (Florek); gap decomposition with covariates (Pozorski).
+\item \textbf{W4 (to 9~Dec):} bootstrap intervals and difference-in-differences (Florek); BM25 leakage control with term statistics from earlier fact-checks only (Florek); gap decomposition with covariates (Pozorski).
 \item \textbf{W5 (to 16~Dec):} 50 failure annotations and codebook (Cwalina; Florek second annotator); judge validation (Jarosz).
 \item \textbf{W6 (to 23~Dec):} release check of the code (Pozorski); write-up (Cwalina).
 \end{itemize}
@@ -313,10 +415,10 @@ Main risks: the Polish answerable count is 152 posts at margin 0, barely above 1
 \toprule
 Member & Named tasks & Hours \\
 \midrule
-Pawe{\l} Pozorski & research plan and topic notes, paper notes in \texttt{research/}, EDEN compute notes, README, template updates; data, protocol and SOTA sections; Phase~2 revision: feedback note, response plan, rebuttal, corpus statistics, novelty search, BM25 proof of concept, permutation test & 15 \\
-Mateusz Jarosz & adopted the ACL report template and the grading handbook note; data layer (MultiClaim v1/v2 and SemEval loaders, strict-causal and size-matched pools, answerable rate, exploratory data analysis (EDA) notebooks, container recipes); systems and SOTA sections & 10 \\
-Pawe{\l} Florek & Phase~1 report update and timeline; evaluation section, pipeline figure and LaTeX; LLM-use and contribution sections & 5 \\
-Jan Cwalina & drafting and polish of the Phase~1 report text & 5 \\
+Pawe{\l} Pozorski & research plan and topic notes, paper notes in \texttt{research/}, README, template updates; data, protocol and SOTA sections; Phase~2 revision: feedback note, response plan, rebuttal, corpus statistics, novelty search, BM25 proof of concept, permutation test & 15 \\
+Mateusz Jarosz & adopted the ACL report template and the grading handbook note; systems and SOTA sections; Phase~2: data layer that the proof of concept and the corpus statistics load through (MultiClaim v1/v2 and SemEval loaders, dated corpus), strict-causal and size-matched pools, answerable rate, exploratory data analysis (EDA) notebooks (synthetic corpus, real-data validation), container recipes & 12 \\
+Pawe{\l} Florek & Phase~1 report update and timeline; evaluation section, pipeline figure and LaTeX; LLM-use and contribution sections; Phase~2: EDA (statistics, leakage checks, histogram), shared runner for all systems and PoC rerun, settings, metrics and runtime text, README, Phase~2 plan, rebuttal rows and checks & 10 \\
+Jan Cwalina & drafting and polish of the Phase~1 report text; Phase~2: recording the mid-term video and gathering the answers to the video questions & 8 \\
 \bottomrule
 \end{tabular}
 \end{table*}

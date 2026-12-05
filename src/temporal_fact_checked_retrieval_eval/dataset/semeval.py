@@ -1,5 +1,6 @@
 """SemEval-2025 Task 7 loader producing a :class:`DatedCorpus`."""
 
+import ast
 import json
 import logging
 from pathlib import Path
@@ -48,3 +49,10 @@ def load_semeval(
             )
     logger.info("dropped %d pairs for undated posts", dropped_pairs)
     return DatedCorpus(posts=posts, fact_checks=fact_checks, pairs=tuple(pairs))
+
+
+def original_text(raw: str) -> str:
+    """Original-language text of a ``(original, translation, languages)`` repr."""
+    if raw.startswith("("):
+        return str(ast.literal_eval(raw)[0])
+    return raw

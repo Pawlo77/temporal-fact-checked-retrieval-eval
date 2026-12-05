@@ -7,7 +7,10 @@ from datetime import datetime
 from pathlib import Path
 
 from temporal_fact_checked_retrieval_eval.dataset import GoldPair
-from temporal_fact_checked_retrieval_eval.dataset.semeval import load_semeval
+from temporal_fact_checked_retrieval_eval.dataset.semeval import (
+    load_semeval,
+    original_text,
+)
 
 
 def _write_csv(path: Path, header: list[str], rows: list[list[str]]) -> None:
@@ -106,3 +109,10 @@ def test_load_semeval_parses_string_and_nan_timestamps(tmp_path: Path) -> None:
     assert corpus.posts["post_1"].instances == (
         datetime(2023, 2, 23, 11, 0, 13, 851000),
     )
+
+
+def test_original_text_takes_the_first_element_of_a_tuple_string() -> None:
+    raw = repr(("Szczepionki zabijają", "Vaccines kill", [("pol", 1.0)]))
+    assert original_text(raw) == "Szczepionki zabijają"
+    assert original_text("plain text") == "plain text"
+    assert original_text("") == ""

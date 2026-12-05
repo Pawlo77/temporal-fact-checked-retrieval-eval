@@ -18,3 +18,12 @@ class DatedCorpus:
     posts: Mapping[str, Post]
     fact_checks: Mapping[str, FactCheck]
     pairs: tuple[GoldPair, ...]
+
+    def language_slice(self, language: str) -> "DatedCorpus":
+        """Keep the items of ``language`` and the pairs between them."""
+        posts = {k: p for k, p in self.posts.items() if p.language == language}
+        fcs = {k: f for k, f in self.fact_checks.items() if f.language == language}
+        pairs = tuple(
+            p for p in self.pairs if p.post_id in posts and p.fact_check_id in fcs
+        )
+        return DatedCorpus(posts=posts, fact_checks=fcs, pairs=pairs)
