@@ -198,11 +198,10 @@ Reference: [[EDEN guide]]. Everything here runs on the login node except the tes
   4. `ssh mini` once with the faculty password (3 failed logins lock the account), then `ssh-copy-id -i ~/.ssh/id_ed25519_mini mini` and `... eden` (EDEN password from the one-time link).
   5. Test: `ssh -o BatchMode=yes eden hostname` prints `eden` with no prompt.
 - [ ] **Step 1b:** Before sizing any job, check what the account can use now (read-only, nothing submitted): `sinfo` (partitions and time limits), `sfree` (free CPUs, GPUs, memory), `sinfo -N -o "%N %P %G"` (GPU type per node), `sacctmgr show assoc user=$USER` (accounts and QOS), `sacctmgr show qos` (limits). Resources change, so never copy these numbers into the plan.
-- [ ] **Step 2:** Get written approval to copy MultiClaim to EDEN from the team (Zenodo terms), the supervisor and the HPC admin; the admin's e-mail says EDEN data must be treated as public, so a "no" is likely. Record the answer in the data statement. No approval: dense runs stay on the laptop with English sampled (`eng:3000`), and EDEN runs only the synthetic corpus tests.
-- [ ] **Step 3:** Build the Apptainer image from `apptainer.def` and pre-download the three models into a shared cache (`HF_HOME` under `/home2`). Test: `apptainer exec` imports the package and loads each model offline.
-- [ ] **Step 4:** One parametrised sbatch script in `scripts/` (system, language, sample) that binds `data/`, sets `--time`, `--mem`, `--gres=gpu:1` and writes `slurm_logs/%x-%j.log`. Test: a `pol:200` BM25 job gives the same rows as the laptop run.
-- [ ] **Step 5:** Measure a `pol:200` e5 job (`sacct` for time and memory) and size the full requests from it.
-- [ ] **Step 6:** `make check`.
+- [ ] **Step 2:** Build the Apptainer image from `apptainer.def` and pre-download the three models into a shared cache (`HF_HOME` under `/home2`). Test: `apptainer exec` imports the package and loads each model offline.
+- [ ] **Step 3:** One parametrised sbatch script in `scripts/` (system, language, sample) that binds `data/`, sets `--time`, `--mem`, `--gres=gpu:1` and writes `slurm_logs/%x-%j.log`. Test: a `pol:200` BM25 job gives the same rows as the laptop run.
+- [ ] **Step 4:** Measure a `pol:200` e5 job (`sacct` for time and memory) and size the full requests from it.
+- [ ] **Step 5:** `make check`.
 
 ### Task 6: Missing systems
 
@@ -211,7 +210,7 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 - [ ] **Step 1:** mmlw English on EDEN with `poc_dense.py`. Check the rows.
 - [ ] **Step 2:** Test: a reranker `score_fn` that wraps a first-stage `score_fn`, rescores its top 100 with a cross-encoder and leaves the rest below them; use a stub cross-encoder on the synthetic corpus. Run; it fails.
 - [ ] **Step 3:** Implement the wrapper with `sentence_transformers.CrossEncoder` (`BAAI/bge-reranker-v2-m3`). Run the test.
-- [ ] **Step 4:** Run the reranker over e5 for Polish and English on EDEN (only after Task 5, Step 2). Check the rows.
+- [ ] **Step 4:** Run the reranker over e5 for Polish and English on EDEN. Check the rows.
 - [ ] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
 
 ### Task 7: Cross-lingual causal pool
