@@ -35,51 +35,53 @@ related:
 
 Weeks follow the report plan (Sec. 4): W1 to 18 Nov, W2 to 25 Nov, W3 to 2 Dec, W4 to 9 Dec, W5 to 16 Dec, W6 to 23 Dec. Gate: core complete on 16 Dec. EDEN is unreachable (2026-12-06), so GPU runs fall back to laptops: mmlw EN in full or `eng:3000`, the reranker in full for Polish and on an English sample. Done = ✓.
 
+Each row has an id; "Depends on" names the rows, data or events it waits for.
+
 ### Implementation (code, report, admin)
 
-| Task | Week | Done |
-|---|---|---|
-| Results schema and writer (Part 2, T1) | W3 | ✓ |
-| One runner for all systems (T2) | W3 | ✓ |
-| Bootstrap and PL-EN difference-in-differences code | W4 | ✓ |
-| Phase 2 report and PoC table | W3 | ✓ |
-| Tick Part 1 boxes (Tasks 7.3-7.4, 8.3, 9.1-9.2) | W4 | |
-| Margin parameter `margin_days` (T3) | W4 | ✓ |
-| Reranker wrapper and test (T6.2-6.3) | W4 | ✓ |
-| BM25 with term statistics from earlier fact-checks only | W4 | |
-| Gap decomposition with covariates (T8.3) | W4 | |
-| 9 Dec feedback into the rebuttal | W4 | |
-| Date audit URL sampler (T4.1) | W5 | |
-| Cross-lingual causal pool in `language_slice` (T7.1) | W5 | |
-| Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | |
-| Failure sampler and kappa helper (T9.1) | W5 | |
-| 16 Dec feedback into the rebuttal | W5 | |
-| Results tables from the results file (T8.4) | W6 | |
-| Kendall tau with bootstrap interval (T10.1) | W6 | |
-| Release check and licence table (T11.1-11.2) | W6 | |
-| Write-up draft (T13) | W6 | |
-| Final report, rebuttal, reproducibility checklist, video | 8-13 Jan | |
+| Id | Task | Week | Depends on | Done |
+|---|---|---|---|---|
+| I1 | Results schema and writer (Part 2, T1) | W3 | - | ✓ |
+| I2 | One runner for all systems (T2) | W3 | I1 | ✓ |
+| I3 | Bootstrap and PL-EN difference-in-differences code | W4 | - | ✓ |
+| I4 | Phase 2 report and PoC table | W3 | C1-C4 | ✓ |
+| I5 | Tick Part 1 boxes (Tasks 7.3-7.4, 8.3, 9.1-9.2) | W4 | I4 | |
+| I6 | Margin parameter `margin_days` (T3) | W4 | I2 | ✓ |
+| I7 | Reranker wrapper and test (T6.2-6.3) | W4 | I2 | ✓ |
+| I8 | BM25 with causal term statistics (T6b.1-6b.3) | W4 | I2, I6 | |
+| I9 | Gap decomposition with covariates (T8.3) | W4 | I2 | |
+| I10 | 9 Dec feedback into the rebuttal | W4 | 9 Dec meeting | |
+| I11 | Date audit URL sampler (T4.1) | W5 | - | |
+| I12 | Cross-lingual causal pool in `language_slice` (T7.1) | W5 | I2 | |
+| I13 | Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | I3 | |
+| I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | |
+| I15 | 16 Dec feedback into the rebuttal | W5 | 16 Dec meeting | |
+| I16 | Results tables from the results file (T8.4) | W6 | I1, I13 | |
+| I17 | Kendall tau with bootstrap interval (T10.1) | W6 | - | |
+| I18 | Release check and licence table (T11.1-11.2) | W6 | - | |
+| I19 | Write-up draft (T13) | W6 | I16, C6, C12, C15 | |
+| I20 | Final report, rebuttal, reproducibility checklist, video | 8-13 Jan | I10, I15, I18, I19 | |
 
 ### Calculations (runs, analyses, annotation)
 
-| Task | Week | Done |
-|---|---|---|
-| BM25 and e5, 3 pools, PL and EN | W2 | ✓ |
-| mmlw PL | W2 | ✓ |
-| Causal and size-matched runs: BM25, e5, mmlw PL | W3 | ✓ |
-| Bootstrap intervals and PL-EN difference-in-differences | W4 | ✓ |
-| BM25 leakage control run | W4 | |
-| Gap decomposition numbers | W4 | |
-| Date audit, 200 URLs by hand (T4.2-4.4) | W1, moved to W5 | |
-| mmlw EN (T6.1) | W2, moved to W5 | |
-| Reranker runs: PL full, EN sample (T6.4) | W2, moved to W5 | |
-| Cross-lingual pool, 4 systems (T7.2) | W5 | |
-| Cluster-bootstrap intervals on all rows | W5 | |
-| 50 failure annotations and kappa (T9.2) | W5 | |
-| Judge validation on AMC-16K (T9.3) | W5 | |
-| Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | |
-| Ranking reversal and venue decision (T10.2-10.3) | W6 | |
-| Core+: LLM reranking, RQ4 (T12) | 24 Dec-7 Jan | |
+| Id | Task | Week | Depends on | Done |
+|---|---|---|---|---|
+| C1 | BM25 and e5, 3 pools, PL and EN | W2 | data access | ✓ |
+| C2 | mmlw PL | W2 | data access | ✓ |
+| C3 | Causal and size-matched runs: BM25, e5, mmlw PL | W3 | C1, C2 | ✓ |
+| C4 | Bootstrap intervals and PL-EN difference-in-differences | W4 | I3, C3 | ✓ |
+| C5 | BM25 leakage control run (T6b.4) | W4 | I8 | |
+| C6 | Gap decomposition numbers | W4 | I9, C3; rerun after C14 | |
+| C7 | Date audit, 200 URLs by hand (T4.2-4.4) | W1, moved to W5 | I11 | |
+| C8 | mmlw EN (T6.1) | W2, moved to W5 | I2; laptop while EDEN is down | |
+| C9 | Reranker runs: PL full, EN sample (T6.4) | W2, moved to W5 | I7 | |
+| C10 | Cross-lingual pool, 4 systems (T7.2) | W5 | I12, C8, C9 | |
+| C11 | Cluster-bootstrap intervals on all rows | W5 | I13, C7 (posts per gold fact-check), C8-C10 | |
+| C12 | 50 failure annotations and kappa (T9.2) | W5 | I14, C3 | |
+| C13 | Judge validation on AMC-16K (T9.3) | W5 | AMC-16K access | |
+| C14 | Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | C8-C11 | |
+| C15 | Ranking reversal and venue decision (T10.2-10.3) | W6 | I17, C14 | |
+| C16 | Core+: LLM reranking, RQ4 (T12) | 24 Dec-7 Jan | C14, GPU time | |
 
 ## Part 1: Phase 2 course requirements
 
@@ -266,6 +268,16 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 (2026-12-06: built as a pool-aware reranker, not a `score_fn` wrapper. Taking the full pool's top 100 and masking afterwards left the causal and size-matched pools with only the candidates they contain, which biased the reranker's causal gap. Now each pool reranks its own first-stage top 100 (`RERANK_TOP`); `run_system` caches each post and fact-check pair across pools and seeds. Run with `poc_dense.py e5 --rerank`; raw logits, not the default sigmoid, avoid ties.)
 - [ ] **Step 4:** Run the reranker over e5 for Polish and English on EDEN. Check the rows.
 - [ ] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
+
+### Task 6b: BM25 with causal term statistics
+
+`bm25_score_fn` takes document frequency, document count and average length from the whole corpus, so the causal pool still sees statistics of later fact-checks (report W4, rebuttal M7, Project plan Task 3, Step 1). Per query, the control takes them only from fact-checks in the causal pool (same cutoff and margin); bm25s parameters stay, so the gap to `bm25` comes from the statistics alone. Only its causal-pool rows are read as the control.
+
+- [ ] **Step 1:** Test: on the synthetic corpus, the scores of a post's causal pool equal those of a BM25 index built on that pool alone, and a term found only in later fact-checks leaves them unchanged. Run; it fails.
+- [ ] **Step 2:** Implement exact per-query statistics from a sparse doc-term matrix sorted by time (document frequency by binary search per query term, lengths by cumulative sum). Fall back to monthly cutoffs only if a `pol` run is too slow. Run the test.
+- [ ] **Step 3:** Expose it in `poc_bm25.py` as system `bm25_causal`. Run `pol:200` and compare its rows with `bm25`.
+- [ ] **Step 4:** Run Polish and English in full; check the rows.
+- [ ] **Step 5:** `make check`.
 
 ### Task 7: Cross-lingual causal pool
 
