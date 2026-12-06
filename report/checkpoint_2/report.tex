@@ -1,5 +1,5 @@
 %
-% Phase 1 project proposal (NLP course, Winter 2026/27).
+% Phase 2 report (NLP course, Winter 2026/27).
 % ACL 2015 template (same as project-proposal.tex); Interspeech is wrong for this phase (-5 pts).
 %
 \documentclass[11pt]{article}
@@ -22,7 +22,7 @@
 
 \title{Retrieval that Cannot See the Future:\\
 Temporal Evaluation of Fact-Checked Claim Retrieval\\
-Project Proposal for NLP Course, Winter 2026/27\\ (revised after Phase~1 feedback; point-by-point answers in \texttt{rebuttal.pdf})}
+Phase~2 Report for NLP Course, Winter 2026/27\\ (revised after Phase~1 feedback; point-by-point answers in \texttt{rebuttal.pdf})}
 
 \author{
   Pawe{\l} Pozorski
@@ -48,8 +48,9 @@ Project Proposal for NLP Course, Winter 2026/27\\ (revised after Phase~1 feedbac
 \begin{abstract}
 Previously fact-checked claim retrieval (PFCR) ranks an archive of fact-checks for a social media post.
 Published benchmarks search the full archive, including fact-checks written after the post, while a fact-checker at post time can only search what already exists.
-We propose a \emph{causal} evaluation protocol: for each post $q$ with time $t_q$, the pool is $P(q)=\{f:t_f<t_q\}$, and we report Success@10 (fraction of queries with a gold fact-check in the top~10) and mean reciprocal rank (MRR) under random, size-matched random, and strict-causal pools on MultiClaim, with Polish as focus and English as control.
-Deliverables: the protocol and code that rebuilds the causal split from the restricted data (the authors asked us to keep id lists confidential); a results table of at least four systems under both protocols; and a gap decomposition with 50 hand-coded newly failing queries.
+We propose and evaluate a \emph{causal} evaluation protocol: for each post $q$ with time $t_q$, the pool is $P(q)=\{f:t_f<t_q\}$, and we report Success@10 (fraction of queries with a gold fact-check in the top~10) and mean reciprocal rank (MRR) under random, size-matched random, and strict-causal pools on MultiClaim, with Polish as focus and English as control.
+On MultiClaim v2, the strict causal pool lowers BM25 Success@10 from 0.631 to 0.091 for Polish and from 0.553 to 0.051 for English, a Polish--English difference-in-differences of $-0.037$; on answerable queries the drop is 0.829 to 0.822 for Polish and 0.519 to 0.492 for English, so most of the loss is answerability, not ranking.
+Deliverables: the protocol and code that rebuilds the causal split from the restricted data (the authors asked us to keep id lists confidential); a results table of at least four systems under both protocols (three systems are evaluated here, one only on Polish; the reranker is planned); and a gap decomposition with 50 hand-coded newly failing queries.
 \end{abstract}
 
 \section{Scientific goal}
