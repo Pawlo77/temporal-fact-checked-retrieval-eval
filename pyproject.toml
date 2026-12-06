@@ -54,7 +54,7 @@ Issues = "https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval/issues
 
 [project.optional-dependencies]
 dense = [
-    "sentence-transformers>=3.0",
+    "sentence-transformers>=4.0",  # CrossEncoder.predict(activation_fn=...)
 ]
 
 [build-system]

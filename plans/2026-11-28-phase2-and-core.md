@@ -45,7 +45,7 @@ Weeks follow the report plan (Sec. 4): W1 to 18 Nov, W2 to 25 Nov, W3 to 2 Dec, 
 | Phase 2 report and PoC table | W3 | ✓ |
 | Tick Part 1 boxes (Tasks 7.3-7.4, 8.3, 9.1-9.2) | W4 | |
 | Margin parameter `margin_days` (T3) | W4 | ✓ |
-| Reranker wrapper and test (T6.2-6.3) | W4 | |
+| Reranker wrapper and test (T6.2-6.3) | W4 | ✓ |
 | BM25 with term statistics from earlier fact-checks only | W4 | |
 | Gap decomposition with covariates (T8.3) | W4 | |
 | 9 Dec feedback into the rebuttal | W4 | |
@@ -260,8 +260,10 @@ Reference: [[EDEN guide]]. Everything here runs on the login node except the tes
 Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 
 - [ ] **Step 1:** mmlw English on EDEN with `poc_dense.py`. Check the rows.
-- [ ] **Step 2:** Test: a reranker `score_fn` that wraps a first-stage `score_fn`, rescores its top 100 with a cross-encoder and leaves the rest below them; use a stub cross-encoder on the synthetic corpus. Run; it fails.
-- [ ] **Step 3:** Implement the wrapper with `sentence_transformers.CrossEncoder` (`BAAI/bge-reranker-v2-m3`). Run the test.
+- [x] **Step 2:** Test: a reranker `score_fn` that wraps a first-stage `score_fn`, rescores its top 100 with a cross-encoder and leaves the rest below them; use a stub cross-encoder on the synthetic corpus. Run; it fails.
+- [x] **Step 3:** Implement the wrapper with `sentence_transformers.CrossEncoder` (`BAAI/bge-reranker-v2-m3`). Run the test.
+
+(2026-12-06: built as a pool-aware reranker, not a `score_fn` wrapper. Taking the full pool's top 100 and masking afterwards left the causal and size-matched pools with only the candidates they contain, which biased the reranker's causal gap. Now each pool reranks its own first-stage top 100 (`RERANK_TOP`); `run_system` caches each post and fact-check pair across pools and seeds. Run with `poc_dense.py e5 --rerank`; raw logits, not the default sigmoid, avoid ties.)
 - [ ] **Step 4:** Run the reranker over e5 for Polish and English on EDEN. Check the rows.
 - [ ] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
 

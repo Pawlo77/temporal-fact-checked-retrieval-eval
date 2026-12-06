@@ -258,3 +258,29 @@ def test_run_languages_samples_reports_and_appends_rows(tmp_path: Path) -> None:
         ("pol", "pol"),
         ("pol", "pol:1"),
     }
+
+
+def test_rerank_takes_each_pools_own_top_and_scores_each_pair_once() -> None:
+    # The 100 newest fact-checks fill the full pool's first-stage top, so the early
+    # gold reaches the reranker only from the causal pool's own top.
+    late = {
+        f"late{i}": FactCheck(f"late{i}", (datetime(2024, 6, 1),)) for i in range(100)
+    }
+    early = {f: FactCheck(f, (datetime(2024, 1, 1),)) for f in ("gold", "noise")}
+    corpus = DatedCorpus(
+        {"p": Post("p", (datetime(2024, 3, 1),))},
+        late | early,
+        (GoldPair("p", "gold"),),
+    )
+    first = np.array([2.0] * 100 + [1.0, 1.5])
+    scored = []
+
+    def gold_first(_post_id: str, candidates: np.ndarray) -> np.ndarray:
+        scored.extend(candidates.tolist())
+        return (candidates == 100).astype(float)
+
+    run = run_system(corpus, lambda _post_id: first, ["p"], (0, 1), rescore=gold_first)
+    for rows in run.rows.values():
+        assert rows[0]["causal"] == 1.0
+        assert rows[0]["random"] == 0.0
+    assert len(scored) == len(set(scored))

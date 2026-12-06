@@ -8,6 +8,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,9 @@ from temporal_fact_checked_retrieval_eval.orchestration.reproducibility import (
 PROTOCOLS = ("random", "size_matched", "causal")
 SEEDS = (0, 1, 2)
 type ScoreFn = Callable[[str], np.ndarray]
+type Rescore = Callable[[str, np.ndarray], np.ndarray]
+RERANK_TOP = 100
+"""First-stage candidates per pool that a reranker rescores."""
 _EPOCH = datetime(1970, 1, 1)
 _TOKEN = re.compile(r"\w+")
 
@@ -82,13 +86,24 @@ def tokenize(text: str) -> list[str]:
 
 
 def _rank_score(
-    scores: np.ndarray, mask: np.ndarray, gold: np.ndarray, k: int
+    scores: np.ndarray,
+    mask: np.ndarray,
+    gold: np.ndarray,
+    k: int,
+    rerank: Callable[[np.ndarray], np.ndarray] | None = None,
 ) -> float:
-    """Reciprocal rank of the first gold item in the top ``k`` of the masked pool."""
+    """Reciprocal rank of the first gold item in the top ``k`` of the masked pool.
+
+    With ``rerank``, the top ``RERANK_TOP`` of the pool are ordered by its scores.
+    """
     in_pool = np.flatnonzero(mask)
     if in_pool.size == 0:
         return 0.0
-    top = in_pool[np.argsort(-scores[in_pool], kind="stable")[:k]]
+    ranked = in_pool[np.argsort(-scores[in_pool], kind="stable")]
+    if rerank:
+        candidates = ranked[:RERANK_TOP]
+        ranked = candidates[np.argsort(-rerank(candidates), kind="stable")]
+    top = ranked[:k]
     hits = np.flatnonzero(np.isin(top, gold))
     return 1.0 / (hits[0] + 1) if hits.size else 0.0
 
@@ -101,6 +116,7 @@ def evaluate_scores(
     seed: int = 0,
     k: int = 10,
     margin_days: int = 0,
+    rescore: Rescore | None = None,
 ) -> list[dict[str, Any]]:
     """Rank each post under the three pools of one fixed query set.
 
@@ -112,6 +128,8 @@ def evaluate_scores(
         k: Cut-off of the reciprocal rank (MRR@k).
         margin_days: The causal pool keeps fact-checks dated more than this many days
             before the post.
+        rescore: Scores a post's candidate fact-checks (indices in corpus order); it
+            reorders the first-stage top ``RERANK_TOP`` of each pool.
 
     Returns:
         One row per post: ``answerable`` (a gold fact-check predates it),
@@ -141,6 +159,7 @@ def evaluate_scores(
         gold = np.array(gold_of.get(post_id, []), dtype=int)
         gold_in_pool = gold[causal[gold]] if gold.size else gold
         scores = score_fn(post_id)
+        rerank = partial(rescore, post_id) if rescore else None
         size = int(causal.sum())
         forced = np.unique(gold_in_pool)[:size]
         pool = np.zeros_like(causal)
@@ -151,9 +170,9 @@ def evaluate_scores(
             "post_id": post_id,
             "answerable": bool(gold_in_pool.size),
             "pool_size": size,
-            "random": _rank_score(scores, np.ones_like(causal), gold, k),
-            "size_matched": _rank_score(scores, pool, gold, k),
-            "causal": _rank_score(scores, causal, gold, k),
+            "random": _rank_score(scores, np.ones_like(causal), gold, k, rerank),
+            "size_matched": _rank_score(scores, pool, gold, k, rerank),
+            "causal": _rank_score(scores, causal, gold, k, rerank),
         })
     return rows
 
@@ -173,6 +192,24 @@ def bm25_score_fn(
     return lambda post_id: retriever.get_scores(tokenize(post_texts.get(post_id, "")))
 
 
+def _cached(rescore: Rescore) -> Rescore:
+    """Wrap ``rescore`` so each post and fact-check pair is scored once."""
+    cache: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+
+    def cached(post_id: str, candidates: np.ndarray) -> np.ndarray:
+        known, values = cache.get(post_id, (np.empty(0, int), np.empty(0)))
+        new = np.setdiff1d(candidates, known)
+        if new.size:
+            known = np.concatenate([known, new])
+            values = np.concatenate([values, rescore(post_id, new)])
+            order = np.argsort(known)
+            known, values = known[order], values[order]
+            cache[post_id] = known, values
+        return values[np.searchsorted(known, candidates)]
+
+    return cached
+
+
 @dataclass(frozen=True, slots=True)
 class SystemRun:
     """Rows of :func:`evaluate_scores` per seed, with the cost of the run."""
@@ -189,15 +226,23 @@ def run_system(
     post_ids: Sequence[str],
     seeds: Sequence[int],
     margin_days: int = 0,
+    rescore: Rescore | None = None,
 ) -> SystemRun:
     """Score one query set under the three pools, once per size-matched seed.
 
-    The time covers the scoring passes only, not indexing or encoding.
+    The time covers the scoring passes only, not indexing or encoding; ``rescore``
+    runs once per post and fact-check pair across pools and seeds.
     """
+    cached = _cached(rescore) if rescore else None
     start = time.perf_counter()
     rows = {
         seed: evaluate_scores(
-            corpus, score_fn, post_ids, seed=seed, margin_days=margin_days
+            corpus,
+            score_fn,
+            post_ids,
+            seed=seed,
+            margin_days=margin_days,
+            rescore=cached,
         )
         for seed in seeds
     }
@@ -377,6 +422,7 @@ def run_languages(
     model_id: str,
     results: Path | None = None,
     margin_days: int = 0,
+    rerank: Callable[[DatedCorpus, list[str]], Rescore] | None = None,
 ) -> dict[str, Any]:
     """Run one system on the query set of each language spec.
 
@@ -388,6 +434,7 @@ def run_languages(
         model_id: Model identifier of the result rows.
         results: CSV that the rows are appended to after each spec; none if omitted.
         margin_days: Margin of the causal pool, see :func:`evaluate_scores`.
+        rerank: Language slice and query ids to the reranker of the system, if any.
 
     Returns:
         A JSON-ready report: sizes, times and summaries per spec, peak memory and, when
@@ -408,8 +455,9 @@ def run_languages(
             queries = [queries[i] for i in sorted(pick)]
         start = time.perf_counter()
         score_fn = build(sub, queries)
+        rescore = rerank(sub, queries) if rerank else None
         build_seconds = time.perf_counter() - start
-        run = run_system(sub, score_fn, queries, SEEDS, margin_days)
+        run = run_system(sub, score_fn, queries, SEEDS, margin_days, rescore)
         summaries = {seed: summarise(rows) for seed, rows in run.rows.items()}
         by_lang[lang] = run.rows[SEEDS[0]]
         out[spec] = {
