@@ -194,7 +194,7 @@ AMC-16K & 16k pairs / 20 langs & human Yes/No relevance & 16\% relevant overall;
 PL & v1 (paper): 453 posts, 6,912 FC; v2: 1,406 of 1,450 posts dated, 9,044 FC, 1,550 pairs & as above & 1.13 FC/post; 13.7\% linked & as above & as above & SemEval test: 499 of 500 posts dated, 8,796 FC \\
 EN & v1 (paper): 7,307 posts, 85,814 FC; v2: 24,004 of 24,396 posts dated, 166,430 FC (166,080 dated), 28,533 pairs & as above & 1.26 FC/post; 13.1\% linked & as above & as above & SemEval test: 497 of 500 posts dated, 145,287 FC \\
 \multicolumn{7}{@{}l}{\emph{Datasets we will create}} \\
-Causal split & id lists per language and protocol, kept confidential; 1,367 Polish and 22,600 English queries from v2, v1 and SemEval later & post--fact-check ids with the date rule of Sec.~\ref{sec:plan} & n/a & our own; the dataset authors asked us not to publish id lists, so we release the code only & built by us, W1--W2 & TO COLLECT \\
+Causal split & id lists per language and protocol, kept confidential; 1,367 Polish and 22,600 English v2 queries; v1 and SemEval later & post--fact-check ids with the date rule of Sec.~\ref{sec:plan} & n/a & our own; the dataset authors asked us not to publish id lists, so we release the code only & built by us, W1--W2 & READY (v2); v1 and SemEval TO COLLECT \\
 Failure annotations & 50 queries (25 PL, 25 EN) & one code per newly failing query: answerability, lexical leakage, narrative drift, cross-lingual-only debunk, missing label, timestamp error, multimodal-only (codebook frozen before annotation; two annotators, agreement by Cohen's $\kappa$) & n/a & our own & Florek and Cwalina, by 16~Dec & TO COLLECT \\
 \bottomrule
 \end{tabular}%
@@ -390,17 +390,17 @@ The bootstrap does not yet account for queries that share a gold fact-check; a c
 
 \paragraph{Concrete success deliverables.}
 (1)~Code that rebuilds the causal split from the restricted data; id lists stay confidential at the dataset authors' request, post text is never released.
-(2)~Shared results table: $\geq$4 systems $\times$ random vs causal $\times$ Polish and English, with bootstrap intervals; central number = extra Polish temporal cost.
+(2)~Final shared results table (Phase~3): $\geq$4 systems $\times$ random vs causal $\times$ Polish and English, with bootstrap intervals; central number = extra Polish temporal cost.
 (3)~Gap decomposition plus coded analysis of 50 newly failing queries.
 
 \paragraph{Week-by-week plan.}
 Internal work finishes before Christmas; course checkpoints: mid-term video 18~Nov, Phase~2 2~Dec, formal final 13~Jan~2027. One owner per task.
 \begin{itemize}
 \setlength\itemsep{0pt}
-\item \textbf{W1 (to 18~Nov):} date audit of 100 URLs per language (Florek).
-\item \textbf{W2 (to 25~Nov):} BM25 and multilingual-e5 on all three pools, PL and EN (Pozorski); mmlw and reranker, graphics-processing-unit (GPU) runs (Florek).
-\item \textbf{W3 (to 2~Dec):} causal and size-matched runs for all four systems (Jarosz); Phase~2 report and proof-of-concept (PoC) table (Cwalina).
-\item \textbf{W4 (to 9~Dec):} bootstrap intervals and difference-in-differences (Florek); BM25 leakage control with term statistics from earlier fact-checks only (Florek); gap decomposition with covariates (Pozorski).
+\item \textbf{W1 (to 18~Nov):} date audit of 100 URLs per language (Florek), not yet done.
+\item \textbf{W2 (to 25~Nov):} BM25 and multilingual-e5 on all three pools, PL and EN (Pozorski), done; mmlw on the Polish pool (Florek), done; mmlw English and the reranker are not run, and their graphics-processing-unit (GPU) runs are pending.
+\item \textbf{W3 (to 2~Dec):} causal and size-matched runs for BM25 and multilingual-e5 (PL and EN) and mmlw (PL) (Jarosz), done; the reranker is not run; Phase~2 report and proof-of-concept (PoC) table (Cwalina), done.
+\item \textbf{W4 (to 9~Dec):} bootstrap intervals and difference-in-differences (Florek), done; BM25 leakage control with term statistics from earlier fact-checks only (Florek), planned; gap decomposition with covariates (Pozorski), planned.
 \item \textbf{W5 (to 16~Dec):} 50 failure annotations and codebook (Cwalina; Florek second annotator); judge validation (Jarosz).
 \item \textbf{W6 (to 23~Dec):} release check of the code (Pozorski); write-up (Cwalina).
 \end{itemize}
