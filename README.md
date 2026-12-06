@@ -18,15 +18,15 @@ Previously fact-checked claim retrieval (PFCR) matches a social media post again
 ## What the project does
 
 - **A causal protocol.** Per-query pools of earlier fact-checks and a size-matched random control. The split separates four effects: the gold fact-check not existing yet, a smaller pool, training-data leakage, and missing labels for earlier fact-checks of the same claim.
-- **Answerability-aware metrics.** Success@10 and MRR reported unconditionally and on answerable queries, with cluster-bootstrap significance, plus time-to-findability.
-- **A ranking check.** Whether the order of retrieval systems changes between the random and the causal protocol.
+- **Answerability-aware metrics.** Success@10 reported unconditionally and on answerable queries, with paired-bootstrap intervals over queries (cluster bootstrap planned); MRR and time-to-findability are planned.
+- **A ranking check (planned).** Whether the order of retrieval systems changes between the random and the causal protocol.
 - **A Polish focus.** Polish is the headline language and English the control; an extended tier adds Spanish, German, Turkish, Czech and Slovak to test whether the penalty tracks archive density.
 
 ## Scope
 
 | Tier | Contents |
 |---|---|
-| Core (the brief) | Polish and English; BM25 with causal-pool statistics, multilingual-e5-large, a cross-lingual or Polish encoder, bge-reranker-v2-m3; random, strict causal and size-matched protocols; gap decomposition; 50 hand-coded failing queries |
+| Core (the brief) | Polish and English; BM25 with full-corpus statistics (earlier-fact-check statistics planned), multilingual-e5-large, a cross-lingual or Polish encoder, bge-reranker-v2-m3; random, strict causal and size-matched protocols; gap decomposition; 50 hand-coded failing queries |
 | Extended (gated) | Sibling qrels with an LLM judge panel, more languages, a second dated dataset, a fine-tuned retriever, LLM rerankers from several families (Gemma 3, Apertus, Olmo 3, Llama 3.3, Bielik, Qwen3) |
 
 Out of scope: a new retrieval architecture, judging claim veracity, language-bias analysis. The full plan, with tasks, decision gates and risks, is in [`plans/`](plans/).
@@ -36,6 +36,8 @@ Out of scope: a new retrieval architecture, judging claim veracity, language-bia
 MultiClaim (Pikuliak et al., EMNLP 2023; [kinit-sk/multiclaim](https://github.com/kinit-sk/multiclaim)) and the SemEval-2025 Task 7 release. The Zenodo records are access-restricted and research-only: access is requested with an institutional address naming every team member, and the data is never committed or shared outside the named members. No post text appears in the repository, the report or any release; releases contain code only: the id lists stay confidential at the dataset authors' request. Errors are reported in aggregate, with no ranked list of outlets or authors.
 
 ## Reproduce the BM25 result
+
+The commands below are for Linux or macOS; on Windows, use WSL.
 
 1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then clone and install (Python 3.12 is fetched by uv):
 
@@ -58,7 +60,7 @@ MultiClaim (Pikuliak et al., EMNLP 2023; [kinit-sk/multiclaim](https://github.co
    uv run python scripts/poc_bm25.py data/raw pol
    ```
 
-Expected Success@10 (key `s10`, first entry of `runs`) over 1,367 queries, 152 of them answerable:
+Expected Success@10 (key `s10`, first entry of `runs`) over 1,367 queries, 152 of them answerable. The table below uses seed 0; Table~5 of the report averages seeds 0--2, so its size-matched value is 0.484 rather than 0.486.
 
 | Pool | All queries | Answerable only |
 |---|---|---|
