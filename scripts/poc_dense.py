@@ -2,9 +2,9 @@
 
 Usage: uv run --extra dense python scripts/poc_dense.py MODEL [data/raw] [lang[:n] ...]
 MODEL is ``e5`` (intfloat/multilingual-e5-large) or ``mmlw``
-(sdadas/mmlw-retrieval-roberta-large, Polish). Same query sets and ``--results``
-as ``poc_bm25.py``; prints scores, wall time and peak memory as JSON. Post text is
-never printed.
+(sdadas/mmlw-retrieval-roberta-large, Polish). Same query sets, ``--results``
+and ``--margin-days`` as ``poc_bm25.py``; prints scores, wall time and peak memory
+as JSON. Post text is never printed.
 """
 
 import argparse
@@ -50,6 +50,7 @@ def main() -> None:
         system=args.model,
         model_id=name,
         results=args.results,
+        margin_days=args.margin_days,
     )
     print(json.dumps(out, indent=2))
 

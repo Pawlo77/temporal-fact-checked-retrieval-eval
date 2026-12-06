@@ -141,6 +141,22 @@ def test_evaluate_scores_uses_the_given_scores_under_every_pool() -> None:
     assert rows["p_late"]["causal"] == 0.0
 
 
+@pytest.mark.parametrize(("margin_days", "hit"), [(0, True), (1, False)])
+def test_margin_drops_fact_checks_too_close_to_the_post(
+    margin_days: int, hit: bool
+) -> None:
+    corpus = DatedCorpus(
+        {"p": Post("p", (datetime(2024, 3, 1, 12),))},
+        {"f": FactCheck("f", (datetime(2024, 3, 1),))},
+        (GoldPair("p", "f"),),
+    )
+    (row,) = evaluate_scores(
+        corpus, lambda _post_id: np.ones(1), ["p"], margin_days=margin_days
+    )
+    assert row["answerable"] is hit
+    assert row["causal"] == float(hit)
+
+
 def test_results_round_trip_and_second_append_adds_no_header(tmp_path: Path) -> None:
     path = tmp_path / "results.csv"
     first = ResultRow(

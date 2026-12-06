@@ -5,6 +5,7 @@ Monolingual slices (default pol eng); ``eng:3000`` samples 3000 queries. The que
 set is the dated posts with a gold fact-check, scored under the random,
 size-matched and causal pools. Reports wall time and peak memory too. Post text
 is read locally and never printed. ``--results`` appends one row per pool and seed.
+``--margin-days`` keeps only fact-checks dated more than that many days before the post.
 """
 
 import argparse
@@ -54,6 +55,9 @@ def parser(
     args.add_argument("root", type=Path, nargs="?", default=Path("data/raw"))
     args.add_argument("languages", nargs="*", default=["pol", "eng"])
     args.add_argument("--results", type=Path, help="CSV to append the result rows to")
+    args.add_argument(
+        "--margin-days", type=int, default=0, help="causal pool margin in days"
+    )
     return args
 
 
@@ -68,6 +72,7 @@ def main() -> None:
         system="bm25",
         model_id="bm25s default, \\w+ tokens",
         results=args.results,
+        margin_days=args.margin_days,
     )
     print(json.dumps(out, indent=2))
 

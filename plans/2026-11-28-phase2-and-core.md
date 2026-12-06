@@ -44,7 +44,7 @@ Weeks follow the report plan (Sec. 4): W1 to 18 Nov, W2 to 25 Nov, W3 to 2 Dec, 
 | Bootstrap and PL-EN difference-in-differences code | W4 | ✓ |
 | Phase 2 report and PoC table | W3 | ✓ |
 | Tick Part 1 boxes (Tasks 7.3-7.4, 8.3, 9.1-9.2) | W4 | |
-| Margin parameter `margin_days` (T3) | W4 | |
+| Margin parameter `margin_days` (T3) | W4 | ✓ |
 | Reranker wrapper and test (T6.2-6.3) | W4 | |
 | BM25 with term statistics from earlier fact-checks only | W4 | |
 | Gap decomposition with covariates (T8.3) | W4 | |
@@ -224,9 +224,11 @@ Uses `DatedCorpus.language_slice` from Part 1, Task 1.
 
 The causal mask is `fact_check_time < post_time`; the analysis needs margins of 1 and 7 days too.
 
-- [ ] **Step 1:** Test: with `margin_days=1`, a fact-check 12 hours before the post leaves the causal pool. Run; it fails.
-- [ ] **Step 2:** Add `margin_days: int = 0` to `evaluate_scores` and pass it through `run_system`. Run the test and `tests/test_protocols.py` (pools stay monotone in the cutoff).
-- [ ] **Step 3:** `make check`.
+- [x] **Step 1:** Test: with `margin_days=1`, a fact-check 12 hours before the post leaves the causal pool. Run; it fails.
+- [x] **Step 2:** Add `margin_days: int = 0` to `evaluate_scores` and pass it through `run_system`. Run the test and `tests/test_protocols.py` (pools stay monotone in the cutoff).
+- [x] **Step 3:** `make check`.
+
+(2026-12-06: also passed through `run_languages` into the `margin_days` result column and exposed as `--margin-days` in both PoC scripts. The cutoff is strict: a fact-check must be dated more than `margin_days` days before the post.)
 
 ### Task 4: Date audit
 

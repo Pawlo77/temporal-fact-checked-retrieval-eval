@@ -100,6 +100,7 @@ def evaluate_scores(
     *,
     seed: int = 0,
     k: int = 10,
+    margin_days: int = 0,
 ) -> list[dict[str, Any]]:
     """Rank each post under the three pools of one fixed query set.
 
@@ -109,6 +110,8 @@ def evaluate_scores(
         post_ids: The query set, scored identically under every protocol.
         seed: Seed of the size-matched sampling.
         k: Cut-off of the reciprocal rank (MRR@k).
+        margin_days: The causal pool keeps fact-checks dated more than this many days
+            before the post.
 
     Returns:
         One row per post: ``answerable`` (a gold fact-check predates it),
@@ -134,7 +137,7 @@ def evaluate_scores(
         if post_time is None:
             msg = f"post {post_id} is undated"
             raise ValueError(msg)
-        causal = times < (post_time - _EPOCH).total_seconds()
+        causal = times < (post_time - _EPOCH).total_seconds() - margin_days * 86_400
         gold = np.array(gold_of.get(post_id, []), dtype=int)
         gold_in_pool = gold[causal[gold]] if gold.size else gold
         scores = score_fn(post_id)
@@ -185,6 +188,7 @@ def run_system(
     score_fn: ScoreFn,
     post_ids: Sequence[str],
     seeds: Sequence[int],
+    margin_days: int = 0,
 ) -> SystemRun:
     """Score one query set under the three pools, once per size-matched seed.
 
@@ -192,7 +196,10 @@ def run_system(
     """
     start = time.perf_counter()
     rows = {
-        seed: evaluate_scores(corpus, score_fn, post_ids, seed=seed) for seed in seeds
+        seed: evaluate_scores(
+            corpus, score_fn, post_ids, seed=seed, margin_days=margin_days
+        )
+        for seed in seeds
     }
     seconds = time.perf_counter() - start
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
@@ -369,6 +376,7 @@ def run_languages(
     system: str,
     model_id: str,
     results: Path | None = None,
+    margin_days: int = 0,
 ) -> dict[str, Any]:
     """Run one system on the query set of each language spec.
 
@@ -379,6 +387,7 @@ def run_languages(
         system: System name of the result rows.
         model_id: Model identifier of the result rows.
         results: CSV that the rows are appended to after each spec; none if omitted.
+        margin_days: Margin of the causal pool, see :func:`evaluate_scores`.
 
     Returns:
         A JSON-ready report: sizes, times and summaries per spec, peak memory and, when
@@ -400,7 +409,7 @@ def run_languages(
         start = time.perf_counter()
         score_fn = build(sub, queries)
         build_seconds = time.perf_counter() - start
-        run = run_system(sub, score_fn, queries, SEEDS)
+        run = run_system(sub, score_fn, queries, SEEDS, margin_days)
         summaries = {seed: summarise(rows) for seed, rows in run.rows.items()}
         by_lang[lang] = run.rows[SEEDS[0]]
         out[spec] = {
@@ -422,6 +431,7 @@ def run_languages(
                         query_set=spec,
                         seed=seed,
                         git_commit=commit,
+                        margin_days=margin_days,
                     ),
                     results,
                 )
