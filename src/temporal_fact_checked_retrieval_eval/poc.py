@@ -1,10 +1,12 @@
 """Proof of concept: one query set under three pools, and the shared results file."""
 
 import csv
+import math
 import re
 import resource
 import sys
 import time
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, fields
 from datetime import datetime
@@ -108,6 +110,23 @@ def _rank_score(
     return 1.0 / (hits[0] + 1) if hits.size else 0.0
 
 
+def _fact_check_seconds(corpus: DatedCorpus) -> np.ndarray:
+    """Earliest time of each fact-check in corpus order, in seconds; undated is inf."""
+    return np.array([
+        (t - _EPOCH).total_seconds() if (t := earliest_time(fc.instances)) else np.inf
+        for fc in corpus.fact_checks.values()
+    ])
+
+
+def _cutoff(corpus: DatedCorpus, post_id: str, margin_days: int) -> float:
+    """Seconds before which a fact-check is in the causal pool of ``post_id``."""
+    post_time = earliest_time(corpus.posts[post_id].instances)
+    if post_time is None:
+        msg = f"post {post_id} is undated"
+        raise ValueError(msg)
+    return (post_time - _EPOCH).total_seconds() - margin_days * 86_400
+
+
 def evaluate_scores(
     corpus: DatedCorpus,
     score_fn: ScoreFn,
@@ -138,12 +157,7 @@ def evaluate_scores(
     """
     fc_ids = list(corpus.fact_checks)
     index = {fc: i for i, fc in enumerate(fc_ids)}
-    times = np.array([
-        (t - _EPOCH).total_seconds()
-        if (t := earliest_time(corpus.fact_checks[f].instances))
-        else np.inf
-        for f in fc_ids
-    ])
+    times = _fact_check_seconds(corpus)
     gold_of: dict[str, list[int]] = {}
     for pair in corpus.pairs:
         if pair.fact_check_id in index:
@@ -151,11 +165,7 @@ def evaluate_scores(
     rng = np.random.default_rng(seed)
     rows = []
     for post_id in post_ids:
-        post_time = earliest_time(corpus.posts[post_id].instances)
-        if post_time is None:
-            msg = f"post {post_id} is undated"
-            raise ValueError(msg)
-        causal = times < (post_time - _EPOCH).total_seconds() - margin_days * 86_400
+        causal = times < _cutoff(corpus, post_id, margin_days)
         gold = np.array(gold_of.get(post_id, []), dtype=int)
         gold_in_pool = gold[causal[gold]] if gold.size else gold
         scores = score_fn(post_id)
@@ -190,6 +200,68 @@ def bm25_score_fn(
         [tokenize(fc_texts.get(f, "")) for f in corpus.fact_checks], show_progress=False
     )
     return lambda post_id: retriever.get_scores(tokenize(post_texts.get(post_id, "")))
+
+
+def causal_bm25_score_fn(
+    corpus: DatedCorpus,
+    fc_texts: Mapping[str, str],
+    post_texts: Mapping[str, str],
+    *,
+    margin_days: int = 0,
+    k1: float = 1.5,
+    b: float = 0.75,
+) -> ScoreFn:
+    """BM25 whose statistics for a post come only from fact-checks in its causal pool.
+
+    Document frequency, document count and average length are those of the causal
+    pool (same cutoff and margin as :func:`evaluate_scores`); ``k1``, ``b`` and the
+    Lucene IDF are the bm25s defaults, so the gap to :func:`bm25_score_fn` comes from
+    the statistics alone. Fact-checks outside the pool get scores too, from the same
+    statistics, but only the causal pool is the control.
+    """
+    times = _fact_check_seconds(corpus)
+    order = np.argsort(times, kind="stable")
+    sorted_times = times[order]
+    fc_ids = list(corpus.fact_checks)
+    vocab: dict[str, int] = {}
+    terms, ranks, counts = [], [], []  # one small array per fact-check, not per token
+    lengths = np.zeros(len(fc_ids))
+    for rank, i in enumerate(order):
+        tokens = tokenize(fc_texts.get(fc_ids[i], ""))
+        lengths[rank] = len(tokens)
+        bag = Counter(tokens)
+        ids = (vocab.setdefault(term, len(vocab)) for term in bag)
+        terms.append(np.fromiter(ids, int, len(bag)))
+        ranks.append(np.full(len(bag), rank))
+        counts.append(np.fromiter(bag.values(), float, len(bag)))
+    # Postings per term in time order: a term's df at a cutoff is a binary search.
+    by_term = np.argsort(np.concatenate(terms), kind="stable")
+    term_of = np.concatenate(terms)[by_term]
+    doc_of = np.concatenate(ranks)[by_term]
+    tf_of = np.concatenate(counts)[by_term]
+    start = np.searchsorted(term_of, np.arange(len(vocab) + 1))
+    total_length = np.concatenate([[0.0], np.cumsum(lengths)])
+
+    def score(post_id: str) -> np.ndarray:
+        n = int(np.searchsorted(sorted_times, _cutoff(corpus, post_id, margin_days)))
+        by_rank = np.zeros(len(fc_ids))
+        if n == 0:
+            return by_rank
+        average = total_length[n] / n or 1.0  # a pool of empty texts matches nothing
+        norm = k1 * (1 - b + b * lengths / average)
+        for term, repeats in Counter(tokenize(post_texts.get(post_id, ""))).items():
+            if term not in vocab:
+                continue
+            postings = slice(start[vocab[term]], start[vocab[term] + 1])
+            docs, tf = doc_of[postings], tf_of[postings]
+            df = np.searchsorted(docs, n)
+            idf = math.log(1 + (n - df + 0.5) / (df + 0.5))
+            by_rank[docs] += repeats * idf * tf / (tf + norm[docs])
+        out = np.empty_like(by_rank)
+        out[order] = by_rank
+        return out
+
+    return score
 
 
 def _cached(rescore: Rescore) -> Rescore:

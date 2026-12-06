@@ -6,6 +6,7 @@ set is the dated posts with a gold fact-check, scored under the random,
 size-matched and causal pools. Reports wall time and peak memory too. Post text
 is read locally and never printed. ``--results`` appends one row per pool and seed.
 ``--margin-days`` keeps only fact-checks dated more than that many days before the post.
+``--causal-stats`` takes term statistics from each post's causal pool only.
 """
 
 import argparse
@@ -17,7 +18,11 @@ from pathlib import Path
 
 from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus
 from temporal_fact_checked_retrieval_eval.dataset.multiclaim import load_multiclaim
-from temporal_fact_checked_retrieval_eval.poc import bm25_score_fn, run_languages
+from temporal_fact_checked_retrieval_eval.poc import (
+    bm25_score_fn,
+    causal_bm25_score_fn,
+    run_languages,
+)
 
 
 def _texts(
@@ -63,13 +68,25 @@ def parser(
 
 def main() -> None:
     """Print the summary of each language, one run per size-matched seed."""
-    args = parser(__doc__).parse_args()
+    causal_arg = argparse.ArgumentParser(add_help=False)
+    causal_arg.add_argument(
+        "--causal-stats",
+        action="store_true",
+        help="term statistics from each post's causal pool only (system bm25_causal)",
+    )
+    args = parser(__doc__, parents=[causal_arg]).parse_args()
     corpus, fc_texts, post_texts = load_v2(args.root)
     out = run_languages(
         corpus,
         args.languages,
-        lambda sub, _queries: bm25_score_fn(sub, fc_texts, post_texts),
-        system="bm25",
+        lambda sub, _queries: (
+            causal_bm25_score_fn(
+                sub, fc_texts, post_texts, margin_days=args.margin_days
+            )
+            if args.causal_stats
+            else bm25_score_fn(sub, fc_texts, post_texts)
+        ),
+        system="bm25_causal" if args.causal_stats else "bm25",
         model_id="bm25s default, \\w+ tokens",
         results=args.results,
         margin_days=args.margin_days,

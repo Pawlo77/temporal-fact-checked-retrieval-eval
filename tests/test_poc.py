@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import bm25s  # type: ignore[import-untyped]
 import numpy as np
 import pytest
 
@@ -19,6 +20,7 @@ from temporal_fact_checked_retrieval_eval.poc import (
     ResultRow,
     append_results,
     bm25_score_fn,
+    causal_bm25_score_fn,
     did_interval,
     evaluate_scores,
     paired_permutation_p,
@@ -62,6 +64,25 @@ def _evaluate(post_ids: list[str], seed: int = 0) -> list[dict[str, Any]]:
     corpus, fc_texts, post_texts = _setup()
     score_fn = bm25_score_fn(corpus, fc_texts, post_texts)
     return evaluate_scores(corpus, score_fn, post_ids, seed=seed)
+
+
+def test_causal_bm25_takes_statistics_from_the_causal_pool_alone() -> None:
+    corpus, fc_texts, post_texts = _setup()
+    early = Post("p_first", (datetime(2022, 1, 1),))  # predates every fact-check
+    corpus = replace(corpus, posts=corpus.posts | {"p_first": early})
+    queries = post_texts | {
+        "p_ok": "vaccine vaccine microchip unseen",
+        "p_first": "moon",
+    }
+    pool = ["f_early", "f_noise1", "f_noise2"]  # dated before p_ok
+    alone = bm25s.BM25()
+    alone.index([tokenize(fc_texts[f]) for f in pool], show_progress=False)
+    expected = alone.get_scores(tokenize(queries["p_ok"]))
+    at = [list(corpus.fact_checks).index(f) for f in pool]
+    for texts in (fc_texts, fc_texts | {"f_late": "vaccine vaccine microchip"}):
+        score = causal_bm25_score_fn(corpus, texts, queries)
+        np.testing.assert_allclose(score("p_ok")[at], expected, rtol=1e-5)
+        assert not score("p_first").any()
 
 
 def test_tokenize_lowercases_words() -> None:

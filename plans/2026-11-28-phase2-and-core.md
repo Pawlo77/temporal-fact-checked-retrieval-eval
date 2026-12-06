@@ -48,7 +48,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I5 | Tick Part 1 boxes (Tasks 7.3-7.4, 8.3, 9.1-9.2) | W4 | I4 | ✓ |
 | I6 | Margin parameter `margin_days` (T3) | W4 | I2 | ✓ |
 | I7 | Reranker wrapper and test (T6.2-6.3) | W4 | I2 | ✓ |
-| I8 | BM25 with causal term statistics (T6b.1-6b.3) | W4 | I2, I6 | |
+| I8 | BM25 with causal term statistics (T6b.1-6b.3) | W4 | I2, I6 | ✓ |
 | I9 | Gap decomposition with covariates (T8.3) | W4 | I2 | |
 | I10 | 9 Dec feedback into the rebuttal | W4 | 9 Dec meeting | |
 | I11 | Date audit URL sampler (T4.1) | W5 | - | |
@@ -279,9 +279,11 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 
 `bm25_score_fn` takes document frequency, document count and average length from the whole corpus, so the causal pool still sees statistics of later fact-checks (report W4, rebuttal M7, Project plan Task 3, Step 1). Per query, the control takes them only from fact-checks in the causal pool (same cutoff and margin); bm25s parameters stay, so the gap to `bm25` comes from the statistics alone. Only its causal-pool rows are read as the control.
 
-- [ ] **Step 1:** Test: on the synthetic corpus, the scores of a post's causal pool equal those of a BM25 index built on that pool alone, and a term found only in later fact-checks leaves them unchanged. Run; it fails.
-- [ ] **Step 2:** Implement exact per-query statistics from a sparse doc-term matrix sorted by time (document frequency by binary search per query term, lengths by cumulative sum). Fall back to monthly cutoffs only if a `pol` run is too slow. Run the test.
-- [ ] **Step 3:** Expose it in `poc_bm25.py` as system `bm25_causal`. Run `pol:200` and compare its rows with `bm25`.
+- [x] **Step 1:** Test: on the synthetic corpus, the scores of a post's causal pool equal those of a BM25 index built on that pool alone, and a term found only in later fact-checks leaves them unchanged. Run; it fails.
+- [x] **Step 2:** Implement exact per-query statistics from a sparse doc-term matrix sorted by time (document frequency by binary search per query term, lengths by cumulative sum). Fall back to monthly cutoffs only if a `pol` run is too slow. Run the test.
+- [x] **Step 3:** Expose it in `poc_bm25.py` as system `bm25_causal`. Run `pol:200` and compare its rows with `bm25`.
+
+(2026-12-06: `causal_bm25_score_fn`, flag `--causal-stats`. Exact statistics were fast enough, so no monthly fallback: `pol:200` scores in about 1 s for three seeds. Causal S@10 is 0.075 for both `bm25` and `bm25_causal` (16 answerable queries). On 5 Polish posts the pool scores differ by up to 9-24% from full-corpus BM25, but the top 10 is the same, so the statistics barely move the ranking at this size.)
 - [ ] **Step 4:** Run Polish and English in full; check the rows.
 - [ ] **Step 5:** `make check`.
 
