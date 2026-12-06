@@ -5,7 +5,7 @@ domain: experiments
 parent: "[[temporal-fact-checked-retrieval-eval]]"
 status: in progress
 created: 2026-11-28
-updated: 2026-11-30
+updated: 2026-12-06
 tags: [plan, report, experiments, phase2, phase3]
 related:
   - "[[2026-10-27-temporal-retrieval-eval|Project plan]]"
@@ -30,6 +30,56 @@ related:
 - **Performance:** encode each pool once and mask at search time; stream rows to the file instead of holding all runs in memory.
 - Every number in the report comes from script output. No post text and no id lists in git, logs or the results file; only counts are printed.
 - Keep this file current: tick a step when it is done and `make check` passed; record gate outcomes and decisions under their task.
+
+## Schedule
+
+Weeks follow the report plan (Sec. 4): W1 to 18 Nov, W2 to 25 Nov, W3 to 2 Dec, W4 to 9 Dec, W5 to 16 Dec, W6 to 23 Dec. Gate: core complete on 16 Dec. EDEN is unreachable (2026-12-06), so GPU runs fall back to laptops: mmlw EN in full or `eng:3000`, the reranker in full for Polish and on an English sample. Done = ✓.
+
+### Implementation (code, report, admin)
+
+| Task | Week | Done |
+|---|---|---|
+| Results schema and writer (Part 2, T1) | W3 | ✓ |
+| One runner for all systems (T2) | W3 | ✓ |
+| Bootstrap and PL-EN difference-in-differences code | W4 | ✓ |
+| Phase 2 report and PoC table | W3 | ✓ |
+| Tick Part 1 boxes (Tasks 7.3-7.4, 8.3, 9.1-9.2) | W4 | |
+| Margin parameter `margin_days` (T3) | W4 | |
+| Reranker wrapper and test (T6.2-6.3) | W4 | |
+| BM25 with term statistics from earlier fact-checks only | W4 | |
+| Gap decomposition with covariates (T8.3) | W4 | |
+| 9 Dec feedback into the rebuttal | W4 | |
+| Date audit URL sampler (T4.1) | W5 | |
+| Cross-lingual causal pool in `language_slice` (T7.1) | W5 | |
+| Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | |
+| Failure sampler and kappa helper (T9.1) | W5 | |
+| 16 Dec feedback into the rebuttal | W5 | |
+| Results tables from the results file (T8.4) | W6 | |
+| Kendall tau with bootstrap interval (T10.1) | W6 | |
+| Release check and licence table (T11.1-11.2) | W6 | |
+| Write-up draft (T13) | W6 | |
+| Final report, rebuttal, reproducibility checklist, video | 8-13 Jan | |
+
+### Calculations (runs, analyses, annotation)
+
+| Task | Week | Done |
+|---|---|---|
+| BM25 and e5, 3 pools, PL and EN | W2 | ✓ |
+| mmlw PL | W2 | ✓ |
+| Causal and size-matched runs: BM25, e5, mmlw PL | W3 | ✓ |
+| Bootstrap intervals and PL-EN difference-in-differences | W4 | ✓ |
+| BM25 leakage control run | W4 | |
+| Gap decomposition numbers | W4 | |
+| Date audit, 200 URLs by hand (T4.2-4.4) | W1, moved to W5 | |
+| mmlw EN (T6.1) | W2, moved to W5 | |
+| Reranker runs: PL full, EN sample (T6.4) | W2, moved to W5 | |
+| Cross-lingual pool, 4 systems (T7.2) | W5 | |
+| Cluster-bootstrap intervals on all rows | W5 | |
+| 50 failure annotations and kappa (T9.2) | W5 | |
+| Judge validation on AMC-16K (T9.3) | W5 | |
+| Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | |
+| Ranking reversal and venue decision (T10.2-10.3) | W6 | |
+| Core+: LLM reranking, RQ4 (T12) | 24 Dec-7 Jan | |
 
 ## Part 1: Phase 2 course requirements
 

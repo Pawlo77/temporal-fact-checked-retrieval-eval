@@ -5,9 +5,10 @@ domain: vault
 parent: "[[temporal-fact-checked-retrieval-eval]]"
 status: draft
 created: 2026-10-27
-updated: 2026-10-28
+updated: 2026-12-06
 tags: [plan, task, proposal]
 related:
+  - "[[2026-11-28-phase2-and-core|Phase 2 and core plan]]"
   - "[[Original Task]]"
   - "[[Topic research]]"
   - "[[Language scope]]"
@@ -211,6 +212,8 @@ PFCR benchmarks (MultiClaim, SemEval-2025 Task 7) score systems against a search
 - [ ] **Step 2:** Write the paper from the shared table and the released code.
 
 ## 10. Timeline and decision gates
+
+Current week-by-week schedule, split into implementation and calculations with done marks: Schedule section of [[2026-11-28-phase2-and-core|Phase 2 and core plan]].
 
 About 10 usable supervisor Wednesdays remain (estimate) to the end of January 2027 (11 November and 6 January are public holidays; 23 and 30 December are likely breaks).
 
