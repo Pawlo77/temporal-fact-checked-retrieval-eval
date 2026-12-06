@@ -45,7 +45,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I2 | One runner for all systems (T2) | W3 | I1 | ✓ |
 | I3 | Bootstrap and PL-EN difference-in-differences code | W4 | - | ✓ |
 | I4 | Phase 2 report and PoC table | W3 | C1-C4 | ✓ |
-| I5 | Tick Part 1 boxes (Tasks 7.3-7.4, 8.3, 9.1-9.2) | W4 | I4 | |
+| I5 | Tick Part 1 boxes (Tasks 7.3-7.4, 8.3, 9.1-9.2) | W4 | I4 | ✓ |
 | I6 | Margin parameter `margin_days` (T3) | W4 | I2 | ✓ |
 | I7 | Reranker wrapper and test (T6.2-6.3) | W4 | I2 | ✓ |
 | I8 | BM25 with causal term statistics (T6b.1-6b.3) | W4 | I2, I6 | |
@@ -168,8 +168,10 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 
 - [x] **Step 1:** Add every question received at the 25 Nov Q&A as a row. Build the PDF.
 - [x] **Step 2:** Add the supervisor meeting remarks, or one row stating the meeting did not take place. Build the PDF.
-- [ ] **Step 3:** Update the F29 row to the true state: which systems ran under the three pools, which are planned. Build the PDF.
+- [x] **Step 3:** Update the F29 row to the true state: which systems ran under the three pools, which are planned. Build the PDF.
 - [ ] **Step 4:** Test: for every row, open the cited section and confirm it says what the row claims; fix rows that do not match.
+
+(2026-12-06: Step 3 holds after `e4042eb`: BM25 and e5 ran for PL and EN under the three pools, mmlw for PL only, the reranker did not run. Step 4 rerun on all 55 rows: the 29 Nov list now matches. Still off: M6 says the cross-lingual pool run is planned, but no week holds it; F29 says "deferred to Phase 3", the report says "planned" or "not run"; F22 and Q1 place the 138-of-152 caveat in Dates and ties, it is in Proof of concept and the mid-term Q&A points; M8 says a rerun without quotes is not planned, the report does not say so.)
 
 (2026-11-29: rows S1 and M1-M12 added from the written comments under the mid-term video; questions asked aloud on 25 Nov were not recorded and are not included. Our replies under the video differ in places from the code, the data or the report; the rows give our own answers, which follow the code, not the quoted replies. Counts: `scripts/qa_stats.py`. Step 3 is open by decision: existing rows keep the team's wording, apart from table numbers, the places of F9, F10, Urbano and S1, and F22 and Q1, which now say planned; F29 still says W3.)
 
@@ -179,7 +181,9 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 
 - [x] **Step 1:** RQ4 is "future work" in Sec. 1; make Sec. 4 and the rebuttal say the same.
 - [x] **Step 2:** Add the PoC-stage rows still missing from the SOTA table.
-- [ ] **Step 3:** Update the contribution table for the Phase 2 work; check each named task against `git log --format=%an`.
+- [x] **Step 3:** Update the contribution table for the Phase 2 work; check each named task against `git log --format=%an`.
+
+(2026-12-06: done in `4d04698`; all four rows name Phase 2 tasks and hours. Git authors are Pozorski, Florek and Jarosz (`jrsh44`); Cwalina has no commits, so that row rests on non-code work: report text, PoC table and the mid-term video.)
 - [x] **Step 4:** Resolve the folder-name TODO in `report.tex` with the author order used at Milestone 1.
 - [x] **Step 5:** Build the PDF; check the ACL 2015 template and page count; `make check`.
 
@@ -188,8 +192,10 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 ### Task 9: Submission checks
 
 - [ ] **Step 1:** Acceptance checklist: contribution table, LLM declaration, ACL 2015 template, PDF and LaTeX sources, merge request link in the report, folder named `surname_surname_surname_surname` in the Milestone 1 order (a wrong name means the submission is not accepted).
-- [ ] **Step 2:** Final `make check` and both PDFs rebuilt from a clean `latexmk -C`.
+- [x] **Step 2:** Final `make check` and both PDFs rebuilt from a clean `latexmk -C`.
 - [x] **Step 3:** Tick the finished boxes of the [[2026-11-11-phase1-feedback-response|Phase 1 feedback response plan]] and set its status to `superseded by 2026-11-28-phase2-and-core.md`.
+
+(2026-12-06: Step 1 open. The ACL 2015 template, the contribution table and the LLM declaration are in. `grant-TraDA/NLP-2026W` has no Phase 2 folder and no Phase 2 pull request from the team (Phase 1: PRs 7 and 21, folder `Pozorski_Jarosz_Florek_Cwalina`), and the report links only our own repository, not a merge request. Step 2: both PDFs build from a clean `latexmk -C` with no undefined references, and `make check` passes.)
 
 ## Part 2: Core completion
 
