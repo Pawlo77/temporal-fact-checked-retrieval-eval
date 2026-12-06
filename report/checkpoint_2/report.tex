@@ -336,6 +336,7 @@ A fact-check or post may carry several dated instances, so we take the earliest 
 Planned sensitivity runs will shrink the pool by margins of 1 and 7 days ($t_f<t_q-m$) and use a conservative and a liberal bound (latest vs earliest instance), reporting headline scores and the share of queries whose pool membership flips; so far only the answerable counts under the margins are measured.
 An audit of 100 dates per language against live URLs is planned and not yet done; undated posts are dropped and counted.
 A post whose only earlier debunk is missing from the corpus counts as unanswerable; the planned failure coding has a missing-label code for such cases.
+The 50 coded queries are those that pass under the random pool and fail under the causal pool, not a sample of all unanswerable posts.
 
 \paragraph{Points from the mid-term Q\&A.}
 Counts below are from \texttt{scripts/qa\_stats.py}.
@@ -433,21 +434,21 @@ Its public listing is on the EU Language Data Space (LDS) catalogue, which our u
 Member & Named tasks & Hours \\
 \midrule
 Pawe{\l} Pozorski & research plan and topic notes, paper notes in \texttt{research/}, README, template updates; data, protocol and SOTA sections; Phase~2 revision: feedback note, response plan, rebuttal, corpus statistics, novelty search, BM25 proof of concept, permutation test & 15 \\
-Mateusz Jarosz & adopted the ACL report template and the grading handbook note; systems and SOTA sections; Phase~2: data layer that the proof of concept and the corpus statistics load through (MultiClaim v1/v2 and SemEval loaders, dated corpus), strict-causal and size-matched pools, answerable rate, exploratory data analysis (EDA) notebooks (synthetic corpus, real-data validation), container recipes & 12 \\
+Mateusz Jarosz & adopted the ACL report template and the grading handbook note; systems and SOTA sections; Phase~2: data layer that the proof of concept and the corpus statistics load through (MultiClaim v1/v2 and SemEval loaders, dated corpus), strict-causal and size-matched pools, answerable rate, exploratory data analysis (EDA) notebooks (synthetic corpus, real-data validation), container recipes; report consistency pass and final PDF rebuild & 12 \\
 Pawe{\l} Florek & Phase~1 report update and timeline; evaluation section, pipeline figure and LaTeX; LLM-use and contribution sections; Phase~2: EDA (statistics, leakage checks, histogram), shared runner for all systems and PoC rerun, settings, metrics and runtime text, README, Phase~2 plan, rebuttal rows and checks & 10 \\
-Jan Cwalina & drafting and polish of the Phase~1 report text; Phase~2: recording the mid-term video and gathering the answers to the video questions & 8 \\
+Jan Cwalina & drafting and polish of the Phase~1 report text; Phase~2: report and proof-of-concept table, recording the mid-term video and gathering the answers to the video questions & 8 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \section{Contribution}
 \label{sec:contrib}
-Table~\ref{tab:contrib} lists each member's named tasks, taken from the repository history (branches \texttt{main} and \texttt{feat/data-foundation}) where it records them, and the approximate hours spent on the Phase~1 report and this revision.
+Table~\ref{tab:contrib} lists each member's named tasks, taken from the repository history (branches \texttt{main}, \texttt{feat/data-foundation} and \texttt{feat/phase2-submission-and-core-experiments}) where it records them, and the approximate hours spent on the Phase~1 report and this revision.
 
 
 \section{LLM-use declaration}
 \label{sec:llm}
-We used the following AI tools while preparing this proposal and report: Claude Code with Claude Sonnet 5.5 and Claude Opus 5.5 (Anthropic).
+We used the following AI tools while preparing this report: Claude Code with Claude Sonnet 5.5 and Claude Opus 5.5 (Anthropic).
 In the first submission its role was limited to formatting (LaTeX tables, section structure, citation layout) and wording corrections; in this revision it also helped draft the rebuttal, run the literature search and write the data-statistics and BM25 code, and the authors reviewed these outputs.
 
 \bibliographystyle{acl}
