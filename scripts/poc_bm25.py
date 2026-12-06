@@ -1,7 +1,8 @@
 """Run the BM25 proof of concept on MultiClaim v2; print JSON (scores only).
 
 Usage: uv run python scripts/poc_bm25.py [data/raw] [language[:n] ...] [--results CSV]
-Monolingual slices (default pol eng); ``eng:3000`` samples 3000 queries. The query
+Language slices (default pol eng); ``eng:3000`` samples 3000 queries;
+``pol+eng`` scores the Polish queries against Polish and English fact-checks. The query
 set is the dated posts with a gold fact-check, scored under the random,
 size-matched and causal pools. Reports wall time and peak memory too. Post text
 is read locally and never printed. ``--results`` appends one row per pool and seed.

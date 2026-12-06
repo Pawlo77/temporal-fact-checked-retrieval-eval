@@ -5,7 +5,7 @@ produces one :class:`DatedCorpus`; the protocol module reads only this shape, so
 a new corpus is added by writing a loader, never by changing the protocols.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from .domain import FactCheck, GoldPair, Post
@@ -19,10 +19,19 @@ class DatedCorpus:
     fact_checks: Mapping[str, FactCheck]
     pairs: tuple[GoldPair, ...]
 
-    def language_slice(self, language: str) -> "DatedCorpus":
-        """Keep the items of ``language`` and the pairs between them."""
+    def language_slice(
+        self, language: str, fact_check_languages: Collection[str] | None = None
+    ) -> "DatedCorpus":
+        """Keep the posts of ``language``, its fact-checks and the pairs between them.
+
+        ``fact_check_languages`` widens the fact-checks kept, as in the cross-lingual
+        causal pool (Polish posts, Polish and English fact-checks).
+        """
+        fc_languages = (
+            {language} if fact_check_languages is None else fact_check_languages
+        )
         posts = {k: p for k, p in self.posts.items() if p.language == language}
-        fcs = {k: f for k, f in self.fact_checks.items() if f.language == language}
+        fcs = {k: f for k, f in self.fact_checks.items() if f.language in fc_languages}
         pairs = tuple(
             p for p in self.pairs if p.post_id in posts and p.fact_check_id in fcs
         )

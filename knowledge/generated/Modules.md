@@ -15,7 +15,7 @@ parent: "[[temporal-fact-checked-retrieval-eval]]"
 | [[src/temporal_fact_checked_retrieval_eval/__init__.py]] | temporal-fact-checked-retrieval-eval experiment package. | 15 |
 | [[src/temporal_fact_checked_retrieval_eval/config.py]] | Typed experiment configuration loaded from YAML. | 147 |
 | [[src/temporal_fact_checked_retrieval_eval/dataset/__init__.py]] | Dataset loading and preprocessing. | 12 |
-| [[src/temporal_fact_checked_retrieval_eval/dataset/adapter.py]] | Dataset-agnostic view of a dated fact-check retrieval corpus. | 29 |
+| [[src/temporal_fact_checked_retrieval_eval/dataset/adapter.py]] | Dataset-agnostic view of a dated fact-check retrieval corpus. | 38 |
 | [[src/temporal_fact_checked_retrieval_eval/dataset/domain.py]] | Core data model for a dated fact-check retrieval corpus. | 41 |
 | [[src/temporal_fact_checked_retrieval_eval/dataset/multiclaim.py]] | MultiClaim CSV loader producing a :class:`DatedCorpus`. | 124 |
 | [[src/temporal_fact_checked_retrieval_eval/dataset/multiclaimnet.py]] | MultiClaimNet claim-to-cluster loader. | 29 |
@@ -25,7 +25,7 @@ parent: "[[temporal-fact-checked-retrieval-eval]]"
 | [[src/temporal_fact_checked_retrieval_eval/orchestration/reproducibility.py]] | Environment reproducibility snapshots for MLflow runs. | 224 |
 | [[src/temporal_fact_checked_retrieval_eval/orchestration/tracking.py]] | Local MLflow tracking helpers for resumable runs. | 142 |
 | [[src/temporal_fact_checked_retrieval_eval/plotting.py]] | Shared plot style for consistent, publication-ready figures. | 78 |
-| [[src/temporal_fact_checked_retrieval_eval/poc.py]] | Proof of concept: one query set under three pools, and the shared results file. | 560 |
+| [[src/temporal_fact_checked_retrieval_eval/poc.py]] | Proof of concept: one query set under three pools, and the shared results file. | 565 |
 | [[src/temporal_fact_checked_retrieval_eval/protocols.py]] | Temporal retrieval protocols: causal pools and answerability. | 107 |
 | [[src/temporal_fact_checked_retrieval_eval/stats.py]] | Descriptive statistics of a dated corpus: class balance, order, answerability. | 157 |
 | [[src/temporal_fact_checked_retrieval_eval/training/__init__.py]] | Training loops and evaluation. | 3 |

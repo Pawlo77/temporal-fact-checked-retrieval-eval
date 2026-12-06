@@ -500,7 +500,10 @@ def run_languages(
 
     Args:
         corpus: Full dated corpus.
-        specs: Languages; ``eng:3000`` samples 3000 of the posts with a gold fact-check.
+        specs: Languages; ``eng:3000`` samples 3000 of the posts with a gold fact-check,
+            and ``pol+eng`` scores the ``pol`` query set against Polish and English
+            fact-checks, where English gold counts too (the cross-lingual causal pool;
+            its random and size-matched rows are drawn from the same wider pool).
         build: Language slice and query ids to the score function of the system.
         system: System name of the result rows.
         model_id: Model identifier of the result rows.
@@ -518,8 +521,10 @@ def run_languages(
     by_lang: dict[str, list[dict[str, Any]]] = {}
     for spec in specs:
         lang, _, size = spec.partition(":")
-        sub = corpus.language_slice(lang)
-        queries = sorted({p.post_id for p in sub.pairs})
+        languages = lang.split("+")
+        sub = corpus.language_slice(languages[0], languages)
+        # The query set stays monolingual, so a wider pool is a paired comparison.
+        queries = sorted({p.post_id for p in corpus.language_slice(languages[0]).pairs})
         if size:
             pick = np.random.default_rng(0).choice(
                 len(queries), int(size), replace=False

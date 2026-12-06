@@ -52,7 +52,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I9 | Gap decomposition with covariates (T8.3) | W4 | I2 | |
 | I10 | 9 Dec feedback into the rebuttal | W4 | 9 Dec meeting | |
 | I11 | Date audit URL sampler (T4.1) | W5 | - | ✓ |
-| I12 | Cross-lingual causal pool in `language_slice` (T7.1) | W5 | I2 | |
+| I12 | Cross-lingual causal pool in `language_slice` (T7.1) | W5 | I2 | ✓ |
 | I13 | Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | I3 | |
 | I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | |
 | I15 | 16 Dec feedback into the rebuttal | W5 | 16 Dec meeting | |
@@ -293,8 +293,10 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 
 No new pool code: the cross-lingual pool is the causal pool of a corpus with Polish posts and Polish plus English fact-checks.
 
-- [ ] **Step 1:** Test: `DatedCorpus` with Polish posts and all PL+EN fact-checks gives a causal pool that contains English fact-checks dated before the post and none after. Run; make it pass (extend `language_slice` with a fact-check language set only if needed).
-- [ ] **Step 2:** Run the 4 systems with pool label `cross_lingual_causal`. Check the rows.
+- [x] **Step 1:** Test: `DatedCorpus` with Polish posts and all PL+EN fact-checks gives a causal pool that contains English fact-checks dated before the post and none after. Run; make it pass (extend `language_slice` with a fact-check language set only if needed).
+- [ ] **Step 2:** Run the 4 systems with spec `pol+eng` (rows with language `pol+eng`; their causal rows are the cross-lingual causal pool). Check the rows.
+
+(2026-12-07, Step 1: `language_slice` takes `fact_check_languages`; `run_languages` reads `pol+eng` as the `pol` query set (1,367 posts with Polish gold) against Polish and English fact-checks, where English gold counts too, so the two runs are paired. Its random and size-matched rows come from the wider pool too. Rows keep language `pol+eng` and the usual pool names instead of a `cross_lingual_causal` label. BM25 check: answerable 152 to 153; causal S@10 0.0914 (0.076-0.108) to 0.0907 (0.075-0.107), pool 9,044 to 175,474; BM25 cannot match across languages, so the dense systems carry RQ3b.)
 - [ ] **Step 3:** `make check`.
 
 ### Task 8: Core analysis

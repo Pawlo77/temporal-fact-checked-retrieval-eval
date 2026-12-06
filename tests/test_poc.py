@@ -305,3 +305,24 @@ def test_rerank_takes_each_pools_own_top_and_scores_each_pair_once() -> None:
         assert rows[0]["causal"] == 1.0
         assert rows[0]["random"] == 0.0
     assert len(scored) == len(set(scored))
+
+
+def test_run_languages_keeps_the_query_set_for_a_wider_pool() -> None:
+    corpus, fc_texts, post_texts = _setup()
+    mixed = DatedCorpus(
+        {k: replace(p, language="pol") for k, p in corpus.posts.items()},
+        {
+            k: replace(f, language="eng" if k == "f_late" else "pol")
+            for k, f in corpus.fact_checks.items()
+        },
+        corpus.pairs,
+    )
+    out = run_languages(
+        mixed,
+        ["pol", "pol+eng"],
+        lambda sub, _queries: bm25_score_fn(sub, fc_texts, post_texts),
+        system="bm25",
+        model_id="bm25s",
+    )
+    assert out["pol"]["queries"] == out["pol+eng"]["queries"] == 1
+    assert (out["pol"]["pool"], out["pol+eng"]["pool"]) == (4, 5)
