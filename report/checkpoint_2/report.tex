@@ -236,7 +236,7 @@ Answerable posts, 0 / 1 / 7 d & 11.1 / 1.0 / 0.7\% & 10.5 / 4.7 / 2.5\% & 6.6 / 
 \label{sec:plan}
 \paragraph{Pipeline.}
 Figure~\ref{fig:pipeline} summarises the evaluation path.
-Systems (committed core, four): BM25; multilingual-e5-large~\cite{wang2024multilingual}; the Polish--English retrieval encoder mmlw-retrieval-roberta-large (chosen over the Language-agnostic BERT Sentence Embedding, LaBSE, because it was trained on Polish--English pairs); bge-reranker-v2-m3 on the top~100~\cite{chen2024m3}.
+Systems (committed core, four): BM25; multilingual-e5-large~\cite{wang2024multilingual}; the Polish--English retrieval encoder mmlw-retrieval-roberta-large (MMLW; a Polish RoBERTa distilled from an English retrieval teacher; chosen over the Language-agnostic BERT Sentence Embedding, LaBSE, because it was trained on Polish--English pairs); bge-reranker-v2-m3 on the top~100~\cite{chen2024m3}.
 Protocols: full-pool random; strict causal $P(q)$; size-matched random of $|P(q)|$.
 Table~\ref{tab:settings} lists the settings of every system.
 Compute: local open-weight models only; no commercial LLM API on post text.
@@ -389,7 +389,7 @@ The bootstrap does not yet account for queries that share a gold fact-check; a c
 \end{figure}
 
 \paragraph{Concrete success deliverables.}
-(1)~Code that rebuilds the causal split from the restricted data; id lists stay confidential at the dataset authors' request, post text is never released.
+(1)~Code that rebuilds the causal split from the restricted data;\footnote{\raggedright Code and \LaTeX{} sources: \url{https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval}.\par} id lists stay confidential at the dataset authors' request, post text is never released.
 (2)~Final shared results table (Phase~3): $\geq$4 systems $\times$ random vs causal $\times$ Polish and English, with bootstrap intervals; central number = extra Polish temporal cost.
 (3)~Gap decomposition plus coded analysis of 50 newly failing queries.
 
