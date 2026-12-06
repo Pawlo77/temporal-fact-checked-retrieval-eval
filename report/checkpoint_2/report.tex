@@ -48,7 +48,7 @@ Phase~2 Report for NLP Course, Winter 2026/27\\ (revised after Phase~1 feedback;
 \begin{abstract}
 Previously fact-checked claim retrieval (PFCR) ranks an archive of fact-checks for a social media post.
 Published benchmarks search the full archive, including fact-checks written after the post, while a fact-checker at post time can only search what already exists.
-We propose and evaluate a \emph{causal} evaluation protocol: for each post $q$ with time $t_q$, the pool is $P(q)=\{f:t_f<t_q\}$, and we report Success@10 (fraction of queries with a gold fact-check in the top~10) and mean reciprocal rank (MRR) under random, size-matched random, and strict-causal pools on MultiClaim, with Polish as focus and English as control.
+We propose and evaluate a \emph{causal} evaluation protocol: for each post $q$ with time $t_q$, the pool is $P(q)=\{f:t_f<t_q\}$, and we report Success@10 (fraction of queries with a gold fact-check in the top~10) under random, size-matched random, and strict-causal pools on MultiClaim, with Polish as focus and English as control.
 On MultiClaim v2, the strict causal pool lowers BM25 Success@10 from 0.631 to 0.091 for Polish and from 0.553 to 0.051 for English, a Polish--English difference-in-differences of $-0.037$; on answerable queries the drop is 0.829 to 0.822 for Polish and 0.519 to 0.492 for English, so most of the loss is answerability, not ranking.
 Deliverables: the protocol and code that rebuilds the causal split from the restricted data (the authors asked us to keep id lists confidential); a results table of at least four systems under both protocols (three systems are evaluated here, one only on Polish; the reranker is planned); and a gap decomposition with 50 hand-coded newly failing queries.
 \end{abstract}
@@ -61,7 +61,7 @@ Standard evaluation lets $q$ retrieve fact-checks published after $t_q$, which r
 We ask how much reported performance survives a time-respecting index, and why it drops.
 
 \paragraph{Research questions.}
-\textbf{RQ1:} How much Success@10 (S@10) and mean reciprocal rank (MRR) survive a causal index (unconditionally and on answerable queries), and does system ranking change?
+\textbf{RQ1:} How much Success@10 (S@10) survives a causal index (unconditionally and on answerable queries), and does system ranking change?
 \textbf{RQ2:} How much of the random-vs-causal gap is answerability loss, pool-size effects, training leakage, or missing labels for earlier sibling debunks, and how does the remaining gap relate to the time lag between post and debunk, lexical overlap and narrative drift (covariates)?
 \textbf{RQ3:} Is the causal penalty larger for Polish than for English, and how much do earlier English fact-checks recover for Polish posts?
 
@@ -261,7 +261,7 @@ reranker (planned) & cross-encoder & \path{BAAI/bge-reranker-v2-m3} & rescores t
 
 \paragraph{Primary metric.}
 The central claim is the Polish--English difference-in-differences of unconditional S@10 between the random and the strict causal pool (unanswerable queries count as misses), over 1,367 Polish and 22,600 English queries.
-MRR and the answerable-only versions are secondary.
+The answerable-only S@10 is secondary.
 The per-language answerable rate is the first result reported.
 All protocols are scored on one fixed query set per language, so the random, size-matched and causal pools differ only in the index.
 
@@ -348,6 +348,7 @@ Success at 10 is kept for comparability with published results; Success at 5 is 
 Chosen before results (MultiClaim / SemEval-2025 convention~\cite{pikuliak2023multilingual,peng2025semeval}).
 Let $G(q)$ be the gold fact-checks for query~$q$ and $r_q$ the rank of the first gold hit ($1/r_q=0$ if none).
 \emph{S@10}, the primary metric, is the fraction of queries with $r_q\le 10$; \emph{MRR} is the mean of $1/r_q$ with ranks beyond 10 counted as zero (MRR@10).
+This phase reports S@10; MRR appears only in the published numbers of Table~1.
 \emph{Answerable rate} is the share of queries with $G(q)\cap P(q)\ne\emptyset$ under the causal pool.
 We report both unconditionally (unanswerable queries count as misses) and on answerable queries only.
 Intervals are 95\% percentile intervals from a paired bootstrap over queries (1,000 resamples shared by all pools).
@@ -368,7 +369,7 @@ The bootstrap does not yet account for queries that share a gold fact-check; a c
 \node[box] (data) {Dated posts + fact-checks};
 \node[box, right=of data] (proto) {Pools: random, size-matched, causal $P(q)$};
 \node[box, right=of proto] (sys) {BM25, e5, mmlw, reranker};
-\node[box, right=of sys] (met) {S@10, MRR, answerable rate, bootstrap intervals};
+\node[box, right=of sys] (met) {S@10, answerable rate, bootstrap intervals};
 \node[box, text width=5.2cm, below=2.2cm of $(proto)!0.5!(sys)$] (gap)
   {Gap decomposition + 50 failure codes};
 \draw[arr] (data) -- (proto);
