@@ -1,5 +1,6 @@
 """Descriptive statistics of a dated corpus: class balance, order, answerability."""
 
+import random
 import re
 import unicodedata
 from collections import Counter
@@ -9,7 +10,11 @@ from statistics import median
 
 import numpy as np
 
-from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus, earliest_time
+from temporal_fact_checked_retrieval_eval.dataset import (
+    DatedCorpus,
+    GoldPair,
+    earliest_time,
+)
 from temporal_fact_checked_retrieval_eval.poc import tokenize
 
 _URL = re.compile(r"(?:https?://|www\.)\S+")
@@ -139,3 +144,14 @@ def corpus_summary(
             len(hits) / len(per_post) if per_post else 0.0
         )
     return out
+
+
+def sample_pairs(corpus: DatedCorpus, n: int, *, seed: int) -> list[GoldPair]:
+    """Up to ``n`` gold pairs drawn without replacement; the seed alone fixes them.
+
+    Pairs are sorted by post and fact-check id first, so the sample does not depend
+    on the order the loader read them in.
+    """
+    pairs = sorted(set(corpus.pairs), key=lambda p: (p.post_id, p.fact_check_id))
+    rng = random.Random(seed)  # nosec B311 - seeded for a manual audit, not security
+    return rng.sample(pairs, min(n, len(pairs)))

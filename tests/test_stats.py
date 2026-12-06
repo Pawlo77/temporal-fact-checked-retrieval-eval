@@ -1,5 +1,6 @@
 """Tests for corpus summary statistics."""
 
+from dataclasses import replace
 from datetime import datetime
 
 from temporal_fact_checked_retrieval_eval.dataset import (
@@ -8,10 +9,12 @@ from temporal_fact_checked_retrieval_eval.dataset import (
     GoldPair,
     Post,
 )
+from temporal_fact_checked_retrieval_eval.dataset.synthetic import make_synthetic_corpus
 from temporal_fact_checked_retrieval_eval.stats import (
     corpus_summary,
     cross_overlap,
     normalise_text,
+    sample_pairs,
     text_stats,
     text_summary,
     token_lengths,
@@ -130,3 +133,13 @@ def test_token_lengths_count_words_of_the_normalised_text() -> None:
         0,
         2,
     ]
+
+
+def test_sample_pairs_is_fixed_by_the_seed_whatever_the_pair_order() -> None:
+    corpus = make_synthetic_corpus()
+    shuffled = replace(corpus, pairs=corpus.pairs[::-1])
+    sample = sample_pairs(corpus, 20, seed=0)
+    assert sample == sample_pairs(shuffled, 20, seed=0)
+    assert len(set(sample)) == 20
+    assert sample != sample_pairs(corpus, 20, seed=1)
+    assert len(sample_pairs(corpus, 10_000, seed=0)) == len(corpus.pairs)

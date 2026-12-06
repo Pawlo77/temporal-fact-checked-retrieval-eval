@@ -51,7 +51,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I8 | BM25 with causal term statistics (T6b.1-6b.3) | W4 | I2, I6 | ✓ |
 | I9 | Gap decomposition with covariates (T8.3) | W4 | I2 | |
 | I10 | 9 Dec feedback into the rebuttal | W4 | 9 Dec meeting | |
-| I11 | Date audit URL sampler (T4.1) | W5 | - | |
+| I11 | Date audit URL sampler (T4.1) | W5 | - | ✓ |
 | I12 | Cross-lingual causal pool in `language_slice` (T7.1) | W5 | I2 | |
 | I13 | Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | I3 | |
 | I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | |
@@ -242,7 +242,9 @@ The causal mask is `fact_check_time < post_time`; the analysis needs margins of 
 
 Decides whether the Polish result survives the margin.
 
-- [ ] **Step 1:** Script that samples 100 Polish and 100 English gold pairs with a fixed seed and writes their URLs to a gitignored file for manual checking. Test the sampler on the synthetic corpus (fixed seed gives the same sample).
+- [x] **Step 1:** Script that samples 100 Polish and 100 English gold pairs with a fixed seed and writes their URLs to a gitignored file for manual checking. Test the sampler on the synthetic corpus (fixed seed gives the same sample).
+
+(2026-12-07: `scripts/date_audit.py` writes `data/processed/date_audit.csv` with `sample_pairs` (seed 0), drawing only pairs whose fact-check is dated. Each row lists every fact-check instance as `date|url` (up to 8) and leaves `page_date`, `agrees`, `lag_days` and `note` for Step 2. v2 posts carry a platform tag, not a URL, so only fact-check dates can be checked against live pages.)
 - [ ] **Step 2:** Check the dates by hand against the live pages; record agreement and lag in the gitignored file.
 - [ ] **Step 3:** Report aggregates only: agreement rate, median lag, share of mixed earlier-and-later gold, posts per gold fact-check (needed for the cluster bootstrap).
 - [ ] **Step 4:** Apply the Project plan answerability gate (Polish answerable at least 150: PL-EN difference-in-differences stays the headline; margin sensitivity is descriptive).
