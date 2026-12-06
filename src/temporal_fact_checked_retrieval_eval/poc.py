@@ -1,18 +1,79 @@
-"""BM25 proof of concept: one query set under random, size-matched and causal pools."""
+"""Proof of concept: one query set under three pools, and the shared results file."""
 
+import csv
 import re
+import resource
+import sys
+import time
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass, fields
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import bm25s  # type: ignore[import-untyped]
 import numpy as np
 
 from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus, earliest_time
+from temporal_fact_checked_retrieval_eval.orchestration.reproducibility import (
+    collect_reproducibility_report,
+)
 
 PROTOCOLS = ("random", "size_matched", "causal")
+SEEDS = (0, 1, 2)
+type ScoreFn = Callable[[str], np.ndarray]
 _EPOCH = datetime(1970, 1, 1)
 _TOKEN = re.compile(r"\w+")
+
+
+@dataclass(frozen=True, slots=True)
+class ResultRow:
+    """One aggregate result; holds no post text and no ids."""
+
+    system: str
+    model_id: str
+    language: str
+    pool: str
+    margin_days: int
+    query_set: str
+    n_queries: int
+    s10: float
+    mrr: float
+    answerable_only: bool
+    seed: int
+    git_commit: str
+
+
+def append_results(rows: Sequence[ResultRow], path: Path) -> None:
+    """Append ``rows`` to the CSV at ``path``; a new file starts with the header."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, [f.name for f in fields(ResultRow)])
+        if handle.tell() == 0:
+            writer.writeheader()
+        writer.writerows(asdict(row) for row in rows)
+
+
+def read_results(path: Path) -> list[ResultRow]:
+    """Read the rows written by :func:`append_results`."""
+    with path.open(newline="", encoding="utf-8") as handle:
+        return [
+            ResultRow(
+                system=r["system"],
+                model_id=r["model_id"],
+                language=r["language"],
+                pool=r["pool"],
+                margin_days=int(r["margin_days"]),
+                query_set=r["query_set"],
+                n_queries=int(r["n_queries"]),
+                s10=float(r["s10"]),
+                mrr=float(r["mrr"]),
+                answerable_only=r["answerable_only"] == "True",
+                seed=int(r["seed"]),
+                git_commit=r["git_commit"],
+            )
+            for r in csv.DictReader(handle)
+        ]
 
 
 def tokenize(text: str) -> list[str]:
@@ -34,7 +95,7 @@ def _rank_score(
 
 def evaluate_scores(
     corpus: DatedCorpus,
-    score_fn: Callable[[str], np.ndarray],
+    score_fn: ScoreFn,
     post_ids: Sequence[str],
     *,
     seed: int = 0,
@@ -94,42 +155,50 @@ def evaluate_scores(
     return rows
 
 
-def evaluate(
-    corpus: DatedCorpus,
-    fc_texts: Mapping[str, str],
-    post_texts: Mapping[str, str],
-    post_ids: Sequence[str],
-    *,
-    seed: int = 0,
-    k: int = 10,
-) -> list[dict[str, Any]]:
-    """BM25 scores under the three pools (see :func:`evaluate_scores`).
+def bm25_score_fn(
+    corpus: DatedCorpus, fc_texts: Mapping[str, str], post_texts: Mapping[str, str]
+) -> ScoreFn:
+    """Index the fact-checks of ``corpus`` and return the BM25 scores of a post.
 
     Document-frequency statistics come from the whole corpus; only the candidate
     set is restricted, so the causal pool still shares full-corpus statistics.
-
-    Args:
-        corpus: Dated corpus; its fact-checks are the full pool.
-        fc_texts: Fact-check id to text.
-        post_texts: Post id to text.
-        post_ids: The query set.
-        seed: Seed of the size-matched sampling.
-        k: Cut-off of the reciprocal rank (MRR@k).
-
-    Returns:
-        The rows of :func:`evaluate_scores`.
     """
     retriever = bm25s.BM25()
     retriever.index(
         [tokenize(fc_texts.get(f, "")) for f in corpus.fact_checks], show_progress=False
     )
-    return evaluate_scores(
-        corpus,
-        lambda post_id: retriever.get_scores(tokenize(post_texts.get(post_id, ""))),
-        post_ids,
-        seed=seed,
-        k=k,
-    )
+    return lambda post_id: retriever.get_scores(tokenize(post_texts.get(post_id, "")))
+
+
+@dataclass(frozen=True, slots=True)
+class SystemRun:
+    """Rows of :func:`evaluate_scores` per seed, with the cost of the run."""
+
+    rows: dict[int, list[dict[str, Any]]]
+    seconds: float
+    peak_rss_mb: float
+    """Peak resident memory of the whole process, not of this run alone."""
+
+
+def run_system(
+    corpus: DatedCorpus,
+    score_fn: ScoreFn,
+    post_ids: Sequence[str],
+    seeds: Sequence[int],
+) -> SystemRun:
+    """Score one query set under the three pools, once per size-matched seed.
+
+    The time covers the scoring passes only, not indexing or encoding.
+    """
+    start = time.perf_counter()
+    rows = {
+        seed: evaluate_scores(corpus, score_fn, post_ids, seed=seed) for seed in seeds
+    }
+    seconds = time.perf_counter() - start
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # ru_maxrss is in kilobytes on Linux and in bytes on macOS.
+    megabyte = 1024 if sys.platform == "linux" else 1024**2
+    return SystemRun(rows, seconds, peak / megabyte)
 
 
 def paired_permutation_p(
@@ -174,8 +243,8 @@ def did_interval(
     """Difference in differences of S@10, causal minus random, of query set A minus B.
 
     Args:
-        rows_a: Output of :func:`evaluate` for the focus language.
-        rows_b: Output of :func:`evaluate` for the control language.
+        rows_a: Output of :func:`evaluate_scores` for the focus language.
+        rows_b: Output of :func:`evaluate_scores` for the control language.
         resamples: Bootstrap resamples, drawn independently within each query set.
         seed: Bootstrap seed.
 
@@ -206,7 +275,7 @@ def summarise(
     """Mean S@10 and MRR@10 per protocol with paired bootstrap 95% intervals.
 
     Args:
-        rows: Output of :func:`evaluate`.
+        rows: Output of :func:`evaluate_scores`.
         resamples: Bootstrap resamples over queries, shared by all protocols.
         permutations: Sign flips of the paired permutation tests.
         seed: Bootstrap and permutation seed.
@@ -254,4 +323,108 @@ def summarise(
             )
             for n in ("random", "size_matched")
         }
+    return out
+
+
+def result_rows(
+    summary: Mapping[str, Any],
+    *,
+    system: str,
+    model_id: str,
+    language: str,
+    query_set: str,
+    seed: int,
+    git_commit: str,
+    margin_days: int = 0,
+) -> list[ResultRow]:
+    """Turn :func:`summarise` output into one row per pool and answerable flag.
+
+    ``query_set`` is the language, plus the size if sampled, such as ``eng:3000``.
+    """
+    return [
+        ResultRow(
+            system=system,
+            model_id=model_id,
+            language=language,
+            pool=pool,
+            margin_days=margin_days,
+            query_set=query_set,
+            n_queries=summary[count],
+            s10=summary[pool][label]["s10"],
+            mrr=summary[pool][label]["mrr"],
+            answerable_only=label == "answerable",
+            seed=seed,
+            git_commit=git_commit,
+        )
+        for pool in PROTOCOLS
+        for label, count in (("all", "n"), ("answerable", "n_answerable"))
+    ]
+
+
+def run_languages(
+    corpus: DatedCorpus,
+    specs: Sequence[str],
+    build: Callable[[DatedCorpus, list[str]], ScoreFn],
+    *,
+    system: str,
+    model_id: str,
+    results: Path | None = None,
+) -> dict[str, Any]:
+    """Run one system on the query set of each language spec.
+
+    Args:
+        corpus: Full dated corpus.
+        specs: Languages; ``eng:3000`` samples 3000 of the posts with a gold fact-check.
+        build: Language slice and query ids to the score function of the system.
+        system: System name of the result rows.
+        model_id: Model identifier of the result rows.
+        results: CSV that the rows are appended to after each spec; none if omitted.
+
+    Returns:
+        A JSON-ready report: sizes, times and summaries per spec, peak memory and, when
+        both were run, the Polish-English difference in differences.
+    """
+    environment = collect_reproducibility_report()
+    commit = environment.git_commit_hash + ("-dirty" if environment.git_dirty else "")
+    out: dict[str, Any] = {"model": model_id, "hardware": environment.platform}
+    by_lang: dict[str, list[dict[str, Any]]] = {}
+    for spec in specs:
+        lang, _, size = spec.partition(":")
+        sub = corpus.language_slice(lang)
+        queries = sorted({p.post_id for p in sub.pairs})
+        if size:
+            pick = np.random.default_rng(0).choice(
+                len(queries), int(size), replace=False
+            )
+            queries = [queries[i] for i in sorted(pick)]
+        start = time.perf_counter()
+        score_fn = build(sub, queries)
+        build_seconds = time.perf_counter() - start
+        run = run_system(sub, score_fn, queries, SEEDS)
+        summaries = {seed: summarise(rows) for seed, rows in run.rows.items()}
+        by_lang[lang] = run.rows[SEEDS[0]]
+        out[spec] = {
+            "queries": len(queries),
+            "pool": len(sub.fact_checks),
+            "build_seconds": round(build_seconds, 1),
+            "score_seconds": round(run.seconds, 1),
+            "runs": list(summaries.values()),
+        }
+        out["peak_rss_mb"] = round(run.peak_rss_mb, 1)
+        if results:
+            for seed, summary in summaries.items():
+                append_results(
+                    result_rows(
+                        summary,
+                        system=system,
+                        model_id=model_id,
+                        language=lang,
+                        query_set=spec,
+                        seed=seed,
+                        git_commit=commit,
+                    ),
+                    results,
+                )
+    if {"pol", "eng"} <= by_lang.keys():
+        out["did_pol_vs_eng"] = did_interval(by_lang["pol"], by_lang["eng"])
     return out

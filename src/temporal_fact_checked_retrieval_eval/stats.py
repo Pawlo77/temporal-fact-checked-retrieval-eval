@@ -1,10 +1,85 @@
 """Descriptive statistics of a dated corpus: class balance, order, answerability."""
 
+import re
+import unicodedata
 from collections import Counter
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from statistics import median
 
+import numpy as np
+
 from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus, earliest_time
+from temporal_fact_checked_retrieval_eval.poc import tokenize
+
+_URL = re.compile(r"(?:https?://|www\.)\S+")
+"""URLs differ between reposts of one text, so they are dropped before hashing."""
+
+
+def normalise_text(text: str) -> str:
+    """Fold width and case, drop URLs and collapse whitespace, for duplicate checks."""
+    text = _URL.sub(" ", unicodedata.normalize("NFKC", text).casefold())
+    return " ".join(text.split())
+
+
+def token_lengths(texts: Sequence[str]) -> list[int]:
+    """Word-token count of each normalised text."""
+    return [len(tokenize(normalise_text(t))) for t in texts]
+
+
+def text_stats(texts: Sequence[str]) -> dict[str, float]:
+    """Count, token length (median, p90) and duplicates of normalised ``texts``.
+
+    Returns:
+        ``duplicate_groups``: normalised texts that occur more than once;
+        ``duplicated_texts``: texts in those groups.
+    """
+    normalised = [normalise_text(t) for t in texts]
+    lengths = token_lengths(texts)
+    repeats = [n for n in Counter(normalised).values() if n > 1]
+    return {
+        "count": len(texts),
+        "tokens_median": float(np.median(lengths)),
+        "tokens_p90": float(np.percentile(lengths, 90)),
+        "duplicate_groups": len(repeats),
+        "duplicated_texts": sum(repeats),
+    }
+
+
+def cross_overlap(a: Sequence[str], b: Sequence[str]) -> float:
+    """Share of ``a`` whose normalised text also occurs in ``b``; 0 for empty ``a``."""
+    seen = {normalise_text(t) for t in b}
+    return sum(normalise_text(t) in seen for t in a) / len(a) if a else 0.0
+
+
+def text_summary(
+    corpus: DatedCorpus,
+    post_texts: Mapping[str, str],
+    fc_texts: Mapping[str, str],
+    claims: Mapping[str, str],
+) -> dict[str, object]:
+    """Text statistics of posts and fact-checks, and the count of identical pairs.
+
+    Args:
+        corpus: Corpus or slice whose items are summarised; missing texts count
+            as empty.
+        post_texts: Post id to text.
+        fc_texts: Fact-check id to the text that is retrieved (claim and title).
+        claims: Fact-check id to the claim alone; a post never repeats claim and
+            title together, so identical pairs are judged on the claim.
+    """
+    identical = sum(
+        bool(post := normalise_text(post_texts.get(p.post_id, "")))
+        and post == normalise_text(claims.get(p.fact_check_id, ""))
+        for p in corpus.pairs
+    )
+    return {
+        "post_text": text_stats([post_texts.get(k, "") for k in corpus.posts]),
+        "fact_check_text": text_stats([
+            fc_texts.get(k, "") for k in corpus.fact_checks
+        ]),
+        "identical_pairs": identical,
+    }
 
 
 def corpus_summary(
@@ -28,11 +103,8 @@ def corpus_summary(
         margin (``_m<days>`` keys). Posts with no pair are excluded from the
         answerable post share.
     """
-    posts = {k: p for k, p in corpus.posts.items() if language in (None, p.language)}
-    fcs = {
-        k: f for k, f in corpus.fact_checks.items() if language in (None, f.language)
-    }
-    pairs = [p for p in corpus.pairs if p.post_id in posts and p.fact_check_id in fcs]
+    sub = corpus if language is None else corpus.language_slice(language)
+    posts, fcs, pairs = sub.posts, sub.fact_checks, sub.pairs
     per_post = Counter(p.post_id for p in pairs)
     timed: list[tuple[str, datetime, datetime]] = []
     for p in pairs:

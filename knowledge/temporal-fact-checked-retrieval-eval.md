@@ -22,7 +22,7 @@ Start here: [[2026-10-27-temporal-retrieval-eval|Project plan]]. Dashboard: [[Da
 | [[2026-10-27-temporal-retrieval-eval\|Project plan]] | Enhanced project: protocol, systems, gap decomposition, deliverables |
 | [[Original Task]] | The assigned brief |
 | [[Research]] | Verified paper notes by area: claim retrieval, temporal evaluation, methodology, models |
-| [[Cluster ops]] | EDEN cluster: access, hardware, storage, Slurm, GPU jobs, environments |
+| [[Cluster ops]], [[EDEN guide]] | EDEN cluster: access, hardware, storage, Slurm, GPU jobs, rules |
 
 ## Flow
 
