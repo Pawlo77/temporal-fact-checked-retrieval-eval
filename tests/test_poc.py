@@ -23,6 +23,8 @@ from temporal_fact_checked_retrieval_eval.poc import (
     causal_bm25_score_fn,
     did_interval,
     evaluate_scores,
+    gold_clusters,
+    holm,
     paired_permutation_p,
     read_results,
     result_rows,
@@ -136,6 +138,51 @@ def test_summarise_reports_paired_tests() -> None:
     out = summarise(rows, resamples=100, permutations=499)
     assert out["tests"]["all"]["random_vs_causal"] < 0.05
     assert out["tests"]["answerable"]["size_matched_vs_causal"] < 0.05
+
+
+def test_gold_clusters_join_posts_through_shared_fact_checks() -> None:
+    corpus = DatedCorpus(
+        {},
+        {},
+        tuple(
+            GoldPair(post, fc)
+            for post, fc in (
+                ("a", "f1"),
+                ("b", "f1"),
+                ("b", "f2"),
+                ("c", "f2"),
+                ("d", "f3"),
+            )
+        ),
+    )
+    a, b, c, d, e = gold_clusters(corpus, ["a", "b", "c", "d", "e"])
+    assert a == b == c
+    assert len({a, d, e}) == 3
+
+
+def test_cluster_bootstrap_is_wider_than_the_post_bootstrap() -> None:
+    rows = [
+        {
+            "answerable": True,
+            "random": 1.0,
+            "size_matched": 1.0,
+            "causal": float(i < 50),
+        }
+        for i in range(100)
+    ]
+    clusters = np.arange(100) // 10  # ten clusters of ten identical posts
+    post = summarise(rows, resamples=500, permutations=99)
+    clustered = summarise(rows, clusters=clusters, resamples=500, permutations=99)
+    width = {
+        name: np.diff(out["causal"]["all"]["s10_ci"])[0]
+        for name, out in (("post", post), ("clustered", clustered))
+    }
+    assert clustered["causal"]["all"]["s10"] == 0.5
+    assert width["clustered"] > 2 * width["post"]
+
+
+def test_holm_matches_a_hand_computed_answer() -> None:
+    assert holm([0.01, 0.04, 0.03, 0.5]) == pytest.approx([0.04, 0.09, 0.09, 0.5])
 
 
 def test_did_interval_is_the_difference_of_penalties() -> None:

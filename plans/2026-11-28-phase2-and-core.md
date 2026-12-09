@@ -53,7 +53,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I10 | 9 Dec feedback into the rebuttal | W4 | 9 Dec meeting | |
 | I11 | Date audit URL sampler (T4.1) | W5 | - | ✓ |
 | I12 | Cross-lingual causal pool in `language_slice` (T7.1) | W5 | I2 | ✓ |
-| I13 | Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | I3 | |
+| I13 | Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | I3 | ✓ |
 | I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | |
 | I15 | 16 Dec feedback into the rebuttal | W5 | 16 Dec meeting | |
 | I16 | Results tables from the results file (T8.4) | W6 | I1, I13 | |
@@ -305,8 +305,11 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 - Modify: `src/temporal_fact_checked_retrieval_eval/poc.py` or `stats.py` (next to `did_interval` and `paired_permutation_p`)
 - Test: `tests/test_poc.py`
 
-- [ ] **Step 1:** Test: cluster bootstrap resamples gold fact-check clusters, not posts; on a synthetic case with two identical clusters the interval is wider than the post-level one. Implement; run the test.
-- [ ] **Step 2:** Test: Holm correction on known p-values against a hand-computed answer. Implement; run the test.
+- [x] **Step 1:** Test: cluster bootstrap resamples gold fact-check clusters, not posts; on a synthetic case with two identical clusters the interval is wider than the post-level one. Implement; run the test.
+- [x] **Step 2:** Test: Holm correction on known p-values against a hand-computed answer. Implement; run the test.
+
+(2026-12-07: `gold_clusters` joins posts that share a gold fact-check (connected components). `summarise` and `did_interval` resample whole clusters, and the sign-flip test flips per cluster. `tests_holm` corrects only the four tests of one summary; the family across systems is left to the tables (T8.4). BM25 pol, 1,367 queries: causal S@10 0.0914 (0.077-0.109), against (0.076-0.108) per post, so clustering barely widens it. Polish-English difference in differences on eng:3000: -0.039 (-0.075 to -0.004).)
+
 - [ ] **Step 3:** Test: gap decomposition, where the random-to-causal gap equals answerability part plus ranking part on a synthetic case. Implement; run the test.
 - [ ] **Step 4:** Results tables from the results file: unconditional and answerable-only kept apart. Check against the PoC numbers.
 - [ ] **Step 5:** `make check`. Gate: core complete (4 systems x 3 protocols x 2 languages with cluster-bootstrap intervals, plus the cross-lingual pool); if not, all later tasks stop.

@@ -325,6 +325,54 @@ def run_system(
     return SystemRun(rows, seconds, peak / megabyte)
 
 
+def gold_clusters(corpus: DatedCorpus, post_ids: Sequence[str]) -> np.ndarray:
+    """Cluster label of each post; posts linked by shared gold fact-checks share one.
+
+    Posts that share a gold fact-check are not independent, so they are resampled
+    together. A post with no gold pair is its own cluster.
+    """
+    parent: dict[tuple[str, str], tuple[str, str]] = {}
+
+    def root(node: tuple[str, str]) -> tuple[str, str]:
+        while (up := parent.setdefault(node, node)) != node:
+            parent[node] = parent.setdefault(up, up)  # path compression
+            node = up
+        return node
+
+    for pair in corpus.pairs:
+        parent[root(("post", pair.post_id))] = root(("fc", pair.fact_check_id))
+    roots = [root(("post", post_id)) for post_id in post_ids]
+    return np.unique([f"{kind}:{key}" for kind, key in roots], return_inverse=True)[1]
+
+
+def _boot_means(
+    values: np.ndarray, weight: np.ndarray, labels: np.ndarray, draws: np.ndarray
+) -> np.ndarray:
+    """Weighted mean of ``values`` per cluster resample (a row of ``draws``)."""
+    size = draws.shape[1]
+    total = np.bincount(labels, values * weight, size)[draws].sum(axis=1)
+    denominator = np.bincount(labels, weight, size)[draws].sum(axis=1)
+    return np.asarray(total / np.where(denominator, denominator, np.nan))
+
+
+def _dense(clusters: Sequence[int] | np.ndarray | None, n: int) -> np.ndarray:
+    """Labels ``0..k-1`` of ``clusters``; every query is its own cluster when None."""
+    if clusters is None:
+        return np.arange(n)
+    return np.unique(np.asarray(clusters), return_inverse=True)[1]
+
+
+def holm(p_values: Sequence[float]) -> list[float]:
+    """Holm step-down adjusted p-values, in the input order."""
+    order = np.argsort(p_values)
+    scaled = np.asarray(p_values, dtype=float)[order] * (
+        len(order) - np.arange(len(order))
+    )
+    adjusted = np.empty(len(order))
+    adjusted[order] = np.minimum(np.maximum.accumulate(scaled), 1.0)
+    return [float(x) for x in adjusted]
+
+
 def paired_permutation_p(
     a: Sequence[float] | np.ndarray,
     b: Sequence[float] | np.ndarray,
@@ -361,6 +409,8 @@ def did_interval(
     rows_a: Sequence[dict[str, Any]],
     rows_b: Sequence[dict[str, Any]],
     *,
+    clusters_a: Sequence[int] | np.ndarray | None = None,
+    clusters_b: Sequence[int] | np.ndarray | None = None,
     resamples: int = 1000,
     seed: int = 0,
 ) -> dict[str, Any]:
@@ -369,7 +419,11 @@ def did_interval(
     Args:
         rows_a: Output of :func:`evaluate_scores` for the focus language.
         rows_b: Output of :func:`evaluate_scores` for the control language.
-        resamples: Bootstrap resamples, drawn independently within each query set.
+        clusters_a: Cluster of each row of ``rows_a`` (:func:`gold_clusters`); each
+            row is its own cluster when None.
+        clusters_b: The same for ``rows_b``.
+        resamples: Bootstrap resamples of clusters, drawn independently within each
+            query set.
         seed: Bootstrap seed.
 
     Returns:
@@ -380,9 +434,11 @@ def did_interval(
         for rows in (rows_a, rows_b)
     ]
     rng = np.random.default_rng(seed)
-    boot = [
-        p[rng.integers(0, len(p), (resamples, len(p)))].mean(axis=1) for p in penalties
-    ]
+    boot = []
+    for p, clusters in zip(penalties, (clusters_a, clusters_b), strict=True):
+        labels = _dense(clusters, len(p))
+        draws = rng.integers(0, labels.max() + 1, (resamples, labels.max() + 1))
+        boot.append(_boot_means(p, np.ones(len(p)), labels, draws))
     return {
         "estimate": float(penalties[0].mean() - penalties[1].mean()),
         "ci": [float(x) for x in np.percentile(boot[0] - boot[1], [2.5, 97.5])],
@@ -392,15 +448,18 @@ def did_interval(
 def summarise(
     rows: Sequence[dict[str, Any]],
     *,
+    clusters: Sequence[int] | np.ndarray | None = None,
     resamples: int = 1000,
     permutations: int = 10_000,
     seed: int = 0,
 ) -> dict[str, Any]:
-    """Mean S@10 and MRR@10 per protocol with paired bootstrap 95% intervals.
+    """Mean S@10 and MRR@10 per protocol with paired cluster-bootstrap 95% intervals.
 
     Args:
         rows: Output of :func:`evaluate_scores`.
-        resamples: Bootstrap resamples over queries, shared by all protocols.
+        clusters: Cluster of each row (:func:`gold_clusters`), resampled and permuted
+            as a whole; each row is its own cluster when None.
+        resamples: Bootstrap resamples over clusters, shared by all protocols.
         permutations: Sign flips of the paired permutation tests.
         seed: Bootstrap and permutation seed.
 
@@ -408,13 +467,17 @@ def summarise(
         ``n``, ``n_answerable`` and, per protocol, ``all`` and ``answerable`` entries
         with ``s10``, ``mrr`` and their intervals ``s10_ci`` and ``mrr_ci``; ``tests``
         holds the paired permutation p-values of S@10 for each of the random and
-        size-matched pools against the causal pool.
+        size-matched pools against the causal pool, and ``tests_holm`` the same
+        p-values Holm-adjusted over the four tests of this summary only (one seed,
+        one query set); a family across systems is corrected at the table stage.
     """
     if not rows:
         msg = "no queries to summarise"
         raise ValueError(msg)
     answerable = np.array([r["answerable"] for r in rows], dtype=float)
-    draws = np.random.default_rng(seed).integers(0, len(rows), (resamples, len(rows)))
+    labels = _dense(clusters, len(rows))
+    size = labels.max() + 1
+    draws = np.random.default_rng(seed).integers(0, size, (resamples, size))
     out: dict[str, Any] = {"n": len(rows), "n_answerable": int(answerable.sum())}
     for name in PROTOCOLS:
         rr = np.array([r[name] for r in rows])
@@ -423,10 +486,7 @@ def summarise(
             out[name][label] = {}
             for key, values in (("s10", (rr > 0).astype(float)), ("mrr", rr)):
                 total = weight.sum()
-                denominator = weight[draws].sum(axis=1)
-                boot = (values * weight)[draws].sum(axis=1) / np.where(
-                    denominator, denominator, np.nan
-                )
+                boot = _boot_means(values, weight, labels, draws)
                 out[name][label][key] = (
                     float((values * weight).sum() / total) if total else 0.0
                 )
@@ -436,17 +496,24 @@ def summarise(
                     else [0.0, 0.0]
                 )
     out["tests"] = {}
-    for label, keep in (
-        ("all", np.ones(len(rows), bool)),
-        ("answerable", answerable > 0),
-    ):
-        hit = {n: np.array([r[n] > 0 for r in rows], float)[keep] for n in PROTOCOLS}
+    for label, weight in (("all", np.ones(len(rows))), ("answerable", answerable)):
+        # Signs flip per cluster sum; a cluster with no kept query adds nothing.
+        hit = {
+            n: np.bincount(labels, np.array([r[n] > 0 for r in rows]) * weight, size)
+            for n in PROTOCOLS
+        }
         out["tests"][label] = {
             f"{n}_vs_causal": paired_permutation_p(
                 hit[n], hit["causal"], resamples=permutations, seed=seed
             )
             for n in ("random", "size_matched")
         }
+    flat = {(label, n): q for label, t in out["tests"].items() for n, q in t.items()}
+    adjusted = dict(zip(flat, holm(list(flat.values())), strict=True))
+    out["tests_holm"] = {
+        label: {n: q for (lab, n), q in adjusted.items() if lab == label}
+        for label in out["tests"]
+    }
     return out
 
 
@@ -518,7 +585,7 @@ def run_languages(
     environment = collect_reproducibility_report()
     commit = environment.git_commit_hash + ("-dirty" if environment.git_dirty else "")
     out: dict[str, Any] = {"model": model_id, "hardware": environment.platform}
-    by_lang: dict[str, list[dict[str, Any]]] = {}
+    by_lang: dict[str, tuple[list[dict[str, Any]], np.ndarray]] = {}
     for spec in specs:
         lang, _, size = spec.partition(":")
         languages = lang.split("+")
@@ -535,8 +602,11 @@ def run_languages(
         rescore = rerank(sub, queries) if rerank else None
         build_seconds = time.perf_counter() - start
         run = run_system(sub, score_fn, queries, SEEDS, margin_days, rescore)
-        summaries = {seed: summarise(rows) for seed, rows in run.rows.items()}
-        by_lang[lang] = run.rows[SEEDS[0]]
+        clusters = gold_clusters(sub, queries)
+        summaries = {
+            seed: summarise(rows, clusters=clusters) for seed, rows in run.rows.items()
+        }
+        by_lang[lang] = (run.rows[SEEDS[0]], clusters)
         out[spec] = {
             "queries": len(queries),
             "pool": len(sub.fact_checks),
@@ -561,5 +631,8 @@ def run_languages(
                     results,
                 )
     if {"pol", "eng"} <= by_lang.keys():
-        out["did_pol_vs_eng"] = did_interval(by_lang["pol"], by_lang["eng"])
+        pol, eng = by_lang["pol"], by_lang["eng"]
+        out["did_pol_vs_eng"] = did_interval(
+            pol[0], eng[0], clusters_a=pol[1], clusters_b=eng[1]
+        )
     return out
