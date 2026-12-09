@@ -156,7 +156,7 @@ This work & S@10 & 0.631 / 0.091 & MultiClaim v2 Polish, 1,367 queries / random 
 This work & S@10 & 0.553 / 0.051 & MultiClaim v2 English, 22,600 queries / random vs causal pool, BM25 \\
 This work & S@10 & 0.754 / 0.093 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, multilingual-e5-large \\
 This work & S@10 & 0.646 / 0.062 & MultiClaim v2 English, 22,600 queries / random vs causal pool, multilingual-e5-large \\
-This work & S@10 & 0.752 / 0.093 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, mmlw-retrieval-roberta-large \\
+This work & S@10 & 0.751 / 0.093 & MultiClaim v2 Polish, 1,367 queries / random vs causal pool, mmlw-retrieval-roberta-large \\
 \cite{vykopal2026investigating} & S@10 & 0.829 & MultiClaim test split, 1,239 pairs / all fact-checks, multilingual-e5 \\
 \cite{kazemi2021claim} & F1 & 0.885 & claim similarity set, 2,343 pairs / 10-fold cross-validation, AdaBoost on features of a distilled multilingual encoder \\
 \cite{sogaard2021random} & error reduction & 0.808 / 0.450 & SentEval bigram shift / random split vs new Gutenberg sample, BERT \\
@@ -278,7 +278,7 @@ On answerable queries the causal pool costs little: 0.829 to 0.822 for Polish (1
 Paired permutation tests (10,000 sign flips) give $p<0.001$ for random vs causal and for size-matched vs causal unconditionally in both languages; on answerable queries the Polish difference is not significant (a single discordant query) and the English one is ($p<0.001$).
 Document-frequency statistics come from the full corpus, so the causal pool still shares future statistics; a control with statistics from earlier fact-checks only is planned for W4.
 Of the 152 Polish answerable posts, 138 have their gold fact-check less than a day before the post, where time zones are undocumented, so the Polish causal result is fragile.
-The learned encoders show the same pattern: unconditionally the causal pool cuts S@10 from 0.754 to 0.093 (e5) and from 0.752 to 0.093 (mmlw) for Polish and from 0.646 to 0.062 (e5) for English, while on answerable queries the causal pool equals the random one (0.836 for Polish, 152 queries; 0.591 vs 0.591 for English e5, 2,364 queries), so the loss is again answerability, not ranking.
+The learned encoders show the same pattern: unconditionally the causal pool cuts S@10 from 0.754 to 0.093 (e5) and from 0.751 to 0.093 (mmlw) for Polish and from 0.646 to 0.062 (e5) for English, while on answerable queries the causal pool equals or nearly equals the random one (Polish, 152 queries: 0.836 vs 0.836 for e5 and 0.842 vs 0.836 for mmlw; English e5, 2,364 queries: 0.591 vs 0.591), so the loss is again answerability, not ranking.
 The e5 Polish--English difference-in-differences is $-0.077$ (95\% bootstrap interval $[-0.102,-0.049]$), twice the BM25 one: the larger Polish penalty agrees with H3, but its being larger for e5 than for BM25 goes against the part of H3 that expects it mostly for lexical BM25.
 Part of it may reflect the higher Polish score on the much smaller random pool.
 Permutation tests give $p<0.001$ for random vs causal unconditionally for every system and language.
@@ -297,16 +297,16 @@ BM25, Polish (1,367; 152) & 0.631 [0.606, 0.656] & 0.484 & 0.091 [0.076, 0.108] 
 BM25, English (22,600; 2,364) & 0.553 [0.547, 0.560] & 0.398 & 0.051 [0.049, 0.054] & 0.492 [0.470, 0.512] \\
 e5, Polish (1,367; 152) & 0.754 [0.732, 0.777] & 0.582 & 0.093 [0.078, 0.108] & 0.836 [0.779, 0.891] \\
 e5, English (22,600; 2,364) & 0.646 [0.639, 0.652] & 0.464 & 0.062 [0.059, 0.065] & 0.591 [0.571, 0.609] \\
-mmlw, Polish (1,367; 152) & 0.752 [0.730, 0.775] & 0.583 & 0.093 [0.078, 0.109] & 0.836 [--] \\
+mmlw, Polish (1,367; 152) & 0.751 [0.729, 0.775] & 0.583 & 0.093 [0.078, 0.109] & 0.836 [0.781, 0.894] \\
 \bottomrule
 \end{tabular}
 \par\smallskip
-{\footnotesize Answerable-only random/size-matched/causal S@10: BM25 PL 0.829/0.822/0.822, EN 0.519/0.528/0.492; e5 PL 0.836/--/0.836, EN 0.591/--/0.591; mmlw PL --/--/0.836. A dash marks a cell or interval not logged; the causal values repeat the last column.\par}
+{\footnotesize Answerable-only random/size-matched/causal S@10: BM25 PL 0.829/0.822/0.822, EN 0.519/0.528/0.492; e5 PL 0.836/n.l./0.836, EN 0.591/n.l./0.591; mmlw PL 0.842/0.842/0.836. n.l.: not logged in the e5 runs; the causal values repeat the last column.\par}
 \end{table*}
 
 \begin{table}[!t]
 \centering
-\caption{Inference time and peak memory of the 11~Nov runs on a laptop with an Apple M4 chip and 16\,GB of memory (macOS, arm64). Training time is zero: no system is trained. BM25 time covers three indexing and scoring passes (one per seed) and the tests; encoder time covers encoding and three scoring passes, without model loading and tests. Memory is the peak resident memory of the process, one value per system, and may miss memory used by a graphics processor. The 11 Nov numbers predate the shared runner, so reruns may time different stages.}
+\caption{Inference time and peak memory on a laptop with an Apple M4 chip and 16\,GB of memory (macOS, arm64). Training time is zero: no system is trained. BM25 time covers three indexing and scoring passes (one per seed) and the tests; encoder time covers encoding and three scoring passes, without model loading and tests. Memory is the peak resident memory of the process, one value per system, and may miss memory used by a graphics processor.}
 \label{tab:runtime}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -318,7 +318,7 @@ BM25, Polish & 1,367 & 5\,s & \multirow{2}{*}{1.1\,GB} \\
 BM25, English & 22,600 & 23\,min & \\
 e5, Polish & 1,367 & 7.4\,min & \multirow{2}{*}{1.9\,GB} \\
 e5, English & 22,600 & 2.4\,h & \\
-mmlw, Polish & 1,367 & 4.3\,min & 1.1\,GB \\
+mmlw, Polish & 1,367 & 4.9\,min & 1.1\,GB \\
 \bottomrule
 \end{tabular}
 \end{table}
