@@ -17,9 +17,20 @@ from sentence_transformers import SentenceTransformer
 from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus
 from temporal_fact_checked_retrieval_eval.poc import ScoreFn, run_languages
 
+# Hugging Face commits used for the Phase 2 runs.
 MODELS = {
-    "e5": ("intfloat/multilingual-e5-large", "query: ", "passage: "),
-    "mmlw": ("sdadas/mmlw-retrieval-roberta-large", "zapytanie: ", ""),
+    "e5": (
+        "intfloat/multilingual-e5-large",
+        "3d7cfbdacd47fdda877c5cd8a79fbcc4f2a574f3",
+        "query: ",
+        "passage: ",
+    ),
+    "mmlw": (
+        "sdadas/mmlw-retrieval-roberta-large",
+        "782c6d05aa3b87be810e06d1c798e2fa666b026a",
+        "zapytanie: ",
+        "",
+    ),
 }
 
 
@@ -28,8 +39,8 @@ def main() -> None:
     model_arg = argparse.ArgumentParser(add_help=False)
     model_arg.add_argument("model", choices=MODELS)
     args = parser(__doc__, parents=[model_arg]).parse_args()
-    name, query_prefix, passage_prefix = MODELS[args.model]
-    model = SentenceTransformer(name)
+    name, revision, query_prefix, passage_prefix = MODELS[args.model]
+    model = SentenceTransformer(name, revision=revision)
     corpus, fc_texts, post_texts = load_v2(args.root)
 
     def encode(texts: list[str]) -> np.ndarray:

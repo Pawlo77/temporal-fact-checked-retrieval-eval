@@ -227,6 +227,7 @@ FC tokens, median / p90 & 28 / 46 & 27 / 47 & 27 / 45 & 27 / 49 \\
 Duplicated posts (texts; groups) & 11 (4) & 238 (97) & 0 & 0 \\
 Duplicated FC (texts; groups) & 6 (3) & 468 (234) & 6 (3) & 294 (147) \\
 Gold FC per post, mean & 1.13 & 1.26 & 1.13 & 1.48 \\
+Gold FC per post, 1 / 2 / 3+ & 91.3 / 6.1 / 2.6\% & 81.5 / 13.5 / 5.0\% & 90.6 / 7.0 / 2.4\% & 73.6 / 14.7 / 11.7\% \\
 Answerable posts, 0 / 1 / 7 d & 11.1 / 1.0 / 0.7\% & 10.5 / 4.7 / 2.5\% & 6.6 / 1.6 / 1.2\% & 14.5 / 6.8 / 3.6\% \\
 \bottomrule
 \end{tabular}
@@ -243,7 +244,7 @@ Compute: local open-weight models only; no commercial LLM API on post text.
 
 \begin{table*}[!t]
 \centering
-\caption{Systems and settings. The query is the original post body and the document is the claim followed by the title. No system is trained or tuned by us: all settings are fixed, and the encoders were fine-tuned for retrieval by their authors and are used as released. Model revisions are not yet pinned.}
+\caption{Systems and settings. The query is the original post body and the document is the claim followed by the title. No system is trained or tuned by us: all settings are fixed, and the encoders were fine-tuned for retrieval by their authors and are used as released. Model revisions are pinned to the Hugging Face commits \texttt{3d7cfbd} (e5) and \texttt{782c6d0} (mmlw) in \texttt{scripts/poc\_dense.py}.}
 \label{tab:settings}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -402,9 +403,9 @@ Internal work finishes before Christmas; course checkpoints: mid-term video 18~N
 \begin{itemize}
 \setlength\itemsep{0pt}
 \item \textbf{W1 (to 18~Nov):} date audit of 100 URLs per language (Florek), not yet done.
-\item \textbf{W2 (to 25~Nov):} BM25 and multilingual-e5 on all three pools, PL and EN (Pozorski), done; mmlw on the Polish pool (Florek), done; mmlw English and the reranker are not run, and their graphics-processing-unit (GPU) runs are pending.
-\item \textbf{W3 (to 2~Dec):} causal and size-matched runs for BM25 and multilingual-e5 (PL and EN) and mmlw (PL) (Jarosz), done; the reranker is not run; Phase~2 report and proof-of-concept (PoC) table (Cwalina), done.
-\item \textbf{W4 (to 9~Dec):} bootstrap intervals and difference-in-differences (Florek), done; BM25 leakage control with term statistics from earlier fact-checks only (Florek), planned; gap decomposition with covariates (Pozorski), planned.
+\item \textbf{W2 (to 25~Nov):} BM25 and multilingual-e5 on all three pools, PL and EN (Pozorski), done; mmlw on the Polish pool (Pozorski), done; mmlw English and the reranker are not run, and their graphics-processing-unit (GPU) runs are pending.
+\item \textbf{W3 (to 2~Dec):} strict-causal and size-matched pool construction (Jarosz) and their runs for BM25 and multilingual-e5 (PL and EN) and mmlw (PL) (Pozorski), done; the reranker is not run; Phase~2 report and proof-of-concept (PoC) table (Jarosz), done.
+\item \textbf{W4 (to 9~Dec):} paired permutation tests and difference-in-differences interval (Pozorski), done; BM25 leakage control with term statistics from earlier fact-checks only (Florek), planned; gap decomposition with covariates (Pozorski), planned.
 \item \textbf{W5 (to 16~Dec):} 50 failure annotations and codebook (Cwalina; Florek second annotator); judge validation (Jarosz).
 \item \textbf{W6 (to 23~Dec):} release check of the code (Pozorski); write-up (Cwalina).
 \end{itemize}
@@ -433,10 +434,10 @@ Its public listing is on the EU Language Data Space (LDS) catalogue, which our u
 \toprule
 Member & Named tasks & Hours \\
 \midrule
-Pawe{\l} Pozorski & research plan and topic notes, paper notes in \texttt{research/}, README, template updates; data, protocol and SOTA sections; Phase~2 revision: feedback note, response plan, rebuttal, corpus statistics, novelty search, BM25 proof of concept, permutation test & 15 \\
-Mateusz Jarosz & adopted the ACL report template and the grading handbook note; systems and SOTA sections; Phase~2: data layer that the proof of concept and the corpus statistics load through (MultiClaim v1/v2 and SemEval loaders, dated corpus), strict-causal and size-matched pools, answerable rate, exploratory data analysis (EDA) notebooks (synthetic corpus, real-data validation), container recipes; report consistency pass and final PDF rebuild & 12 \\
-Pawe{\l} Florek & Phase~1 report update and timeline; evaluation section, pipeline figure and LaTeX; LLM-use and contribution sections; Phase~2: EDA (statistics, leakage checks, histogram), shared runner for all systems and PoC rerun, settings, metrics and runtime text, README, Phase~2 plan, rebuttal rows and checks & 10 \\
-Jan Cwalina & drafting and polish of the Phase~1 report text; Phase~2: report and proof-of-concept table, recording the mid-term video and gathering the answers to the video questions & 8 \\
+Pawe{\l} Pozorski & paper notes; data, protocol and SOTA sections; Phase~2 revision: rebuttal, corpus statistics, novelty search, BM25 proof of concept, permutation test & 15 \\
+Mateusz Jarosz & adopted the ACL report template; systems and SOTA sections; Phase~2: data layer that the proof of concept and the corpus statistics load through (MultiClaim v1/v2 and SemEval loaders, dated corpus), strict-causal and size-matched pools, answerable rate, exploratory data analysis (EDA) notebooks (synthetic corpus, real-data validation) & 12 \\
+Pawe{\l} Florek & Phase~1 report; evaluation section, pipeline figure and LaTeX; LLM-use and contribution sections; Phase~2: EDA (statistics, leakage checks, histogram), shared runner for all systems and PoC rerun, settings, metrics and runtime text, rebuttal rows and checks & 10 \\
+Jan Cwalina & Phase~2: recording the mid-term video and gathering the answers to the video questions & 8 \\
 \bottomrule
 \end{tabular}
 \end{table*}
