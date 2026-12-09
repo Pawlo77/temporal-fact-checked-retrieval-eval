@@ -6,5 +6,5 @@ authors:
   - family-names: "Pozorski"
     given-names: "Pawel"
     email: "pozorski.paul@gmail.com"
-license: Apache-2.0
+license: GPL-3.0-only
 repository-code: "https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval"

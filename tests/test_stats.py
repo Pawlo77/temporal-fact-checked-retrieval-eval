@@ -46,6 +46,7 @@ def test_counts_and_balance() -> None:
     assert s["multi_instance_posts"] == 1
     assert s["gold_per_post_mean"] == 4 / 3
     assert s["gold_per_post_median"] == 1
+    assert (s["posts_gold_1"], s["posts_gold_2"], s["posts_gold_3plus"]) == (2, 1, 0)
     assert s["fc_linked_share"] == 3 / 4
 
 

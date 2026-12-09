@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Temporal evaluation of fact-checked claim retrieval (MultiClaim, Polish vs English)"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-license = "Apache-2.0"
+license = "GPL-3.0-only"
 license-files = ["LICENSE"]
 
 authors = [
