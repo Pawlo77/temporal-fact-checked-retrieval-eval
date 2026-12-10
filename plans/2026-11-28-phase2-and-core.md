@@ -70,7 +70,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C2 | mmlw PL | W2 | data access | ✓ |
 | C3 | Causal and size-matched runs: BM25, e5, mmlw PL | W3 | C1, C2 | ✓ |
 | C4 | Bootstrap intervals and PL-EN difference-in-differences | W4 | I3, C3 | ✓ |
-| C5 | BM25 leakage control run (T6b.4) | W4 | I8 | |
+| C5 | BM25 leakage control run (T6b.4) | W4 | I8 | ✓ |
 | C6 | Gap decomposition numbers | W4 | I9, C3; rerun after C14 | |
 | C7 | Date audit, 200 URLs by hand (T4.2-4.4) | W1, moved to W5 | I11 | |
 | C8 | mmlw EN (T6.1) | W2, moved to W5 | I2; laptop while EDEN is down | |
@@ -247,6 +247,7 @@ Decides whether the Polish result survives the margin.
 (2026-12-07: `scripts/date_audit.py` writes `data/processed/date_audit.csv` with `sample_pairs` (seed 0), drawing only pairs whose fact-check is dated. Each row lists every fact-check instance as `date|url` (up to 8) and leaves `page_date`, `agrees`, `lag_days` and `note` for Step 2. v2 posts carry a platform tag, not a URL, so only fact-check dates can be checked against live pages.)
 - [ ] **Step 2:** Check the dates by hand against the live pages; record agreement and lag in the gitignored file.
 - [ ] **Step 3:** Report aggregates only: agreement rate, median lag, share of mixed earlier-and-later gold, posts per gold fact-check (needed for the cluster bootstrap).
+(2026-12-10, BM25 margin runs, EDEN jobs 2059640-2059641: Polish answerable posts fall from 152 at margin 0 to 14 at 1 day and 9 at 7 days; English from 2,364 to 1,058 and 567. Polish causal S@10 is 0.005 at 1 day and 0.002 at 7 days. Step 4's gate (Polish answerable at least 150) holds only at margin 0.)
 - [ ] **Step 4:** Apply the Project plan answerability gate (Polish answerable at least 150: PL-EN difference-in-differences stays the headline; margin sensitivity is descriptive).
 
 ### Task 5: EDEN setup
@@ -259,11 +260,13 @@ Reference: [[EDEN guide]]. Everything here runs on the login node except the tes
   3. `ssh-add --apple-use-keychain ~/.ssh/id_ed25519_mini`.
   4. `ssh mini` once with the faculty password (3 failed logins lock the account), then `ssh-copy-id -i ~/.ssh/id_ed25519_mini mini` and `... eden` (EDEN password from the one-time link).
   5. Test: `ssh -o BatchMode=yes eden hostname` prints `eden` with no prompt.
-- [ ] **Step 1b:** Before sizing any job, check what the account can use now (read-only, nothing submitted): `sinfo` (partitions and time limits), `sfree` (free CPUs, GPUs, memory), `sinfo -N -o "%N %P %G"` (GPU type per node), `sacctmgr show assoc user=$USER` (accounts and QOS), `sacctmgr show qos` (limits). Resources change, so never copy these numbers into the plan.
+- [x] **Step 1b:** Before sizing any job, check what the account can use now (read-only, nothing submitted): `sinfo` (partitions and time limits), `sfree` (free CPUs, GPUs, memory), `sinfo -N -o "%N %P %G"` (GPU type per node), `sacctmgr show assoc user=$USER` (accounts and QOS), `sacctmgr show qos` (limits). Resources change, so never copy these numbers into the plan.
 - [ ] **Step 2:** Build the Apptainer image from `apptainer.def` and pre-download the three models into a shared cache (`HF_HOME` under `/home2`). Test: `apptainer exec` imports the package and loads each model offline.
-- [ ] **Step 3:** One parametrised sbatch script in `scripts/` (system, language, sample) that binds `data/`, sets `--time`, `--mem`, `--gres=gpu:1` and writes `slurm_logs/%x-%j.log`. Test: a `pol:200` BM25 job gives the same rows as the laptop run.
+- [x] **Step 3:** One parametrised sbatch script in `scripts/` (system, language, sample) that binds `data/`, sets `--time`, `--mem`, `--gres=gpu:1` and writes `slurm_logs/%x-%j.log`. Test: a `pol:200` BM25 job gives the same rows as the laptop run.
 - [ ] **Step 4:** Measure a `pol:200` e5 job (`sacct` for time and memory) and size the full requests from it.
 - [ ] **Step 5:** `make check`.
+
+(2026-12-10: data cleared for EDEN and uploaded to `~/data/raw` (mode 700); models cached. Step 2 deviates: apptainer is missing on the login node, so the job runs a `uv sync --extra dense` environment in the clone instead of an image. Step 3: `scripts/eden.sbatch` takes the script and its arguments; `sbatch --test-only` accepts it. Jobs run on partition `short` (A100), since `student` refuses the user. Step 3 test passed: the `pol:200` BM25 job (2059638) gives the same summaries as the laptop run. Step 4 dropped: all runs were submitted at once with guessed limits.)
 
 ### Task 6: Missing systems
 
@@ -286,7 +289,9 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 - [x] **Step 3:** Expose it in `poc_bm25.py` as system `bm25_causal`. Run `pol:200` and compare its rows with `bm25`.
 
 (2026-12-06: `causal_bm25_score_fn`, flag `--causal-stats`. Exact statistics were fast enough, so no monthly fallback: `pol:200` scores in about 1 s for three seeds. Causal S@10 is 0.075 for both `bm25` and `bm25_causal` (16 answerable queries). On 5 Polish posts the pool scores differ by up to 9-24% from full-corpus BM25, but the top 10 is the same, so the statistics barely move the ranking at this size.)
-- [ ] **Step 4:** Run Polish and English in full; check the rows.
+- [x] **Step 4:** Run Polish and English in full; check the rows.
+
+(2026-12-10: EDEN job 2059639. Causal S@10 with causal statistics: Polish 0.0914 (0.077-0.109), the same as `bm25`; English 0.0521 (0.049-0.055) against 0.051. Answerable-only causal: Polish 0.822, English 0.498. Polish-English difference in differences -0.041 (-0.073 to -0.010). Future term statistics do not explain the gap.)
 - [ ] **Step 5:** `make check`.
 
 ### Task 7: Cross-lingual causal pool

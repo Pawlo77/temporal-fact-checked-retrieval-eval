@@ -169,10 +169,10 @@ ssh -L PORT:NODE:PORT eden   # host alias from ~/.ssh/config above
 
 | Item | State |
 |---|---|
-| Account | course access: group `22-stud-2627-z`; check partitions, GPUs and limits before each run with `sinfo`, `sfree`, `sacctmgr show assoc user=$USER` and `sacctmgr show qos` (they differ from the admin's e-mail and change over time) |
+| Account | group `22-stud-2627-z`; the `student` partition refuses the user (not in Unix group `students`), so since 2026-12-10 jobs run on `short` (dgx A100, allowed for group `researchers`), with the user's consent; `srun` is missing or outdated on the dgx nodes, so job scripts call Python directly; check partitions, GPUs and limits before each run with `sinfo`, `sfree`, `sacctmgr show assoc user=$USER` and `sacctmgr show qos` (they differ from the admin's e-mail and change over time) |
 | Login | works without a password through SSH keys and `~/.ssh/config` (Login section); the faculty login can differ from the EDEN one. The login node has Python 3.12 and internet but no uv or apptainer |
-| Restricted data | **blocker**: the admin says to treat EDEN data as public, while the Zenodo terms forbid sharing MultiClaim beyond the named requesters and the rules need supervisor and admin consent for personal data. Without written consent from the admin and the supervisor, MultiClaim stays off EDEN (risk R3) |
+| Restricted data | cleared 2026-12-10: the team confirmed consent from the people the Zenodo terms and the EDEN rules require, so MultiClaim may be uploaded. Keep it in `~/data` with mode `700` (owner only), never in the group folder (risk R3) |
 | Container | `apptainer.def` builds the environment; `data/` is bind-mounted at run time, never baked in |
-| Models | pre-download on the login node (open step): multilingual-e5-large, mmlw-retrieval-roberta-large, bge-reranker-v2-m3 |
-| Job scripts | none yet (planned in `plans/`) |
+| Models | in `~/.cache/huggingface` since 2026-12-10 (e5 and mmlw at the revisions pinned in `scripts/poc_dense.py`, bge-reranker-v2-m3 at `953dc6f`); jobs run with `HF_HUB_OFFLINE=1` |
+| Job scripts | `scripts/eden.sbatch` runs one PoC script with the `uv` environment `.venv` of the clone `~/temporal-fact-checked-retrieval-eval`; `data/raw` there links to `~/data/raw`. The login node CPU lacks x86-64-v2, so NumPy (and anything using it) runs only on compute nodes |
 | Acknowledgement | add the HPC sentence above to any paper using EDEN results |
