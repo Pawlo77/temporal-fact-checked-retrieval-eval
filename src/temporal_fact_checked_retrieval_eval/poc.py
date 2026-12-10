@@ -48,13 +48,34 @@ class ResultRow:
     answerable_only: bool
     seed: int
     git_commit: str
+    s10_low: float
+    s10_high: float
+    p_vs_causal: float | None
+    """Paired permutation p-value of S@10 against the causal pool; None for it."""
+
+
+_HEADER = [f.name for f in fields(ResultRow)]
+
+
+def _check_header(header: Sequence[str] | None, path: Path) -> None:
+    """Refuse a results file of another schema; older files must be regenerated."""
+    if list(header or []) != _HEADER:
+        msg = f"{path} has another results header; regenerate it"
+        raise ValueError(msg)
 
 
 def append_results(rows: Sequence[ResultRow], path: Path) -> None:
-    """Append ``rows`` to the CSV at ``path``; a new file starts with the header."""
+    """Append ``rows`` to the CSV at ``path``; a new file starts with the header.
+
+    Raises:
+        ValueError: The file has another header, such as an older schema.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and path.stat().st_size:
+        with path.open(newline="", encoding="utf-8") as handle:
+            _check_header(next(csv.reader(handle)), path)
     with path.open("a", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, [f.name for f in fields(ResultRow)])
+        writer = csv.DictWriter(handle, _HEADER)
         if handle.tell() == 0:
             writer.writeheader()
         writer.writerows(asdict(row) for row in rows)
@@ -63,6 +84,8 @@ def append_results(rows: Sequence[ResultRow], path: Path) -> None:
 def read_results(path: Path) -> list[ResultRow]:
     """Read the rows written by :func:`append_results`."""
     with path.open(newline="", encoding="utf-8") as handle:
+        reader = csv.DictReader(handle)
+        _check_header(reader.fieldnames, path)
         return [
             ResultRow(
                 system=r["system"],
@@ -77,8 +100,11 @@ def read_results(path: Path) -> list[ResultRow]:
                 answerable_only=r["answerable_only"] == "True",
                 seed=int(r["seed"]),
                 git_commit=r["git_commit"],
+                s10_low=float(r["s10_low"]),
+                s10_high=float(r["s10_high"]),
+                p_vs_causal=float(r["p_vs_causal"]) if r["p_vs_causal"] else None,
             )
-            for r in csv.DictReader(handle)
+            for r in reader
         ]
 
 
@@ -467,9 +493,7 @@ def summarise(
         ``n``, ``n_answerable`` and, per protocol, ``all`` and ``answerable`` entries
         with ``s10``, ``mrr`` and their intervals ``s10_ci`` and ``mrr_ci``; ``tests``
         holds the paired permutation p-values of S@10 for each of the random and
-        size-matched pools against the causal pool, and ``tests_holm`` the same
-        p-values Holm-adjusted over the four tests of this summary only (one seed,
-        one query set); a family across systems is corrected at the table stage.
+        size-matched pools against the causal pool.
     """
     if not rows:
         msg = "no queries to summarise"
@@ -508,12 +532,6 @@ def summarise(
             )
             for n in ("random", "size_matched")
         }
-    flat = {(label, n): q for label, t in out["tests"].items() for n, q in t.items()}
-    adjusted = dict(zip(flat, holm(list(flat.values())), strict=True))
-    out["tests_holm"] = {
-        label: {n: q for (lab, n), q in adjusted.items() if lab == label}
-        for label in out["tests"]
-    }
     return out
 
 
@@ -546,10 +564,72 @@ def result_rows(
             answerable_only=label == "answerable",
             seed=seed,
             git_commit=git_commit,
+            s10_low=summary[pool][label]["s10_ci"][0],
+            s10_high=summary[pool][label]["s10_ci"][1],
+            p_vs_causal=summary["tests"][label].get(f"{pool}_vs_causal"),
         )
         for pool in PROTOCOLS
         for label, count in (("all", "n"), ("answerable", "n_answerable"))
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class TableCell:
+    """One pool of one system and query set, pooled over seeds."""
+
+    n_queries: int
+    s10: float
+    """Mean over seeds."""
+    s10_low: float
+    """Lowest bound of the per-seed intervals; their envelope, not a CI of the mean."""
+    s10_high: float
+    """Highest bound of the per-seed intervals."""
+    p_holm: float | None
+    """Largest p-value over seeds, Holm-adjusted; None for the causal pool."""
+
+
+type TableKey = tuple[str, str, int, bool, str]
+"""System, query set, margin days, answerable flag and pool."""
+
+
+def results_table(rows: Sequence[ResultRow]) -> dict[TableKey, TableCell]:
+    """Pool the rows of each system, query set, margin, flag and pool over seeds.
+
+    Only size-matched pools differ by seed; the conservative pooling (widest
+    interval, largest p-value) keeps them comparable with the others. The Holm
+    family is every comparison with the causal pool that shares the answerable flag
+    and the margin, so each table and each margin sensitivity run is corrected apart.
+
+    Raises:
+        ValueError: A seed appears twice in one cell, as after a repeated run.
+    """
+    groups: dict[TableKey, list[ResultRow]] = {}
+    for r in rows:
+        key = (r.system, r.query_set, r.margin_days, r.answerable_only, r.pool)
+        groups.setdefault(key, []).append(r)
+    for key, group in groups.items():
+        if len({r.seed for r in group}) < len(group):
+            msg = f"repeated seed in {key}; drop the older run"
+            raise ValueError(msg)
+    raw: dict[TableKey, float] = {}
+    for key, group in groups.items():
+        p_values = [r.p_vs_causal for r in group if r.p_vs_causal is not None]
+        if p_values:
+            raw[key] = max(p_values)
+    adjusted: dict[TableKey, float] = {}
+    for family_key in {(key[2], key[3]) for key in raw}:
+        family = [key for key in raw if (key[2], key[3]) == family_key]
+        adjusted |= dict(zip(family, holm([raw[k] for k in family]), strict=True))
+    return {
+        key: TableCell(
+            n_queries=group[0].n_queries,
+            s10=float(np.mean([r.s10 for r in group])),
+            s10_low=min(r.s10_low for r in group),
+            s10_high=max(r.s10_high for r in group),
+            p_holm=adjusted.get(key),
+        )
+        for key, group in groups.items()
+    }
 
 
 def run_languages(

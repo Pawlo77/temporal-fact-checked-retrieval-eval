@@ -28,6 +28,7 @@ from temporal_fact_checked_retrieval_eval.poc import (
     paired_permutation_p,
     read_results,
     result_rows,
+    results_table,
     run_languages,
     run_system,
     summarise,
@@ -240,12 +241,61 @@ def test_results_round_trip_and_second_append_adds_no_header(tmp_path: Path) -> 
         answerable_only=False,
         seed=0,
         git_commit="abc123",
+        s10_low=0.25,
+        s10_high=0.4,
+        p_vs_causal=None,
     )
-    second = replace(first, answerable_only=True, s10=1.0)
+    second = replace(first, pool="random", p_vs_causal=0.01)
     append_results([first], path)
     append_results([second], path)
     assert read_results(path) == [first, second]
     assert len(path.read_text(encoding="utf-8").splitlines()) == 3
+    old = tmp_path / "old.csv"
+    old.write_text("system,model_id\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="another results header"):
+        append_results([first], old)
+
+
+def test_results_table_pools_seeds_and_corrects_each_flag_apart() -> None:
+    base = ResultRow(
+        system="bm25",
+        model_id="bm25s",
+        language="pol",
+        pool="size_matched",
+        margin_days=0,
+        query_set="pol",
+        n_queries=10,
+        s10=0.4,
+        mrr=0.3,
+        answerable_only=False,
+        seed=0,
+        git_commit="abc123",
+        s10_low=0.3,
+        s10_high=0.5,
+        p_vs_causal=0.01,
+    )
+    rows = [
+        base,
+        replace(base, seed=1, s10=0.6, s10_low=0.2, s10_high=0.7, p_vs_causal=0.02),
+        replace(base, pool="random", p_vs_causal=0.04),
+        replace(base, pool="causal", p_vs_causal=None),
+        replace(base, answerable_only=True, p_vs_causal=0.04),
+        replace(base, margin_days=1, p_vs_causal=0.04),
+    ]
+    table = results_table(rows)
+    matched = table["bm25", "pol", 0, False, "size_matched"]
+    assert (matched.s10, matched.s10_low, matched.s10_high) == pytest.approx((
+        0.5,
+        0.2,
+        0.7,
+    ))
+    assert matched.p_holm == pytest.approx(0.04)  # max over seeds 0.02, times 2 tests
+    assert table["bm25", "pol", 0, False, "random"].p_holm == pytest.approx(0.04)
+    assert table["bm25", "pol", 0, True, "size_matched"].p_holm == pytest.approx(0.04)
+    assert table["bm25", "pol", 0, False, "causal"].p_holm is None
+    assert table["bm25", "pol", 1, False, "size_matched"].p_holm == pytest.approx(0.04)
+    with pytest.raises(ValueError, match="repeated seed"):
+        results_table([base, base])
 
 
 def test_result_rows_gives_one_row_per_pool_and_answerable_flag() -> None:
@@ -278,6 +328,13 @@ def test_result_rows_gives_one_row_per_pool_and_answerable_flag() -> None:
         answerable_only=False,
         seed=2,
         git_commit="abc123",
+        s10_low=summary["causal"]["all"]["s10_ci"][0],
+        s10_high=summary["causal"]["all"]["s10_ci"][1],
+        p_vs_causal=None,
+    )
+    assert (
+        by_key["random", True].p_vs_causal
+        == summary["tests"]["answerable"]["random_vs_causal"]
     )
     answerable = by_key["causal", True]
     assert (answerable.n_queries, answerable.s10, answerable.mrr) == (1, 1.0, 1.0)

@@ -56,7 +56,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I13 | Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | I3 | ✓ |
 | I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | |
 | I15 | 16 Dec feedback into the rebuttal | W5 | 16 Dec meeting | |
-| I16 | Results tables from the results file (T8.4) | W6 | I1, I13 | |
+| I16 | Results tables from the results file (T8.4) | W6 | I1, I13 | ✓ |
 | I17 | Kendall tau with bootstrap interval (T10.1) | W6 | - | |
 | I18 | Release check and licence table (T11.1-11.2) | W6 | - | |
 | I19 | Write-up draft (T13) | W6 | I16, C6, C12, C15 | |
@@ -313,10 +313,12 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 - [x] **Step 1:** Test: cluster bootstrap resamples gold fact-check clusters, not posts; on a synthetic case with two identical clusters the interval is wider than the post-level one. Implement; run the test.
 - [x] **Step 2:** Test: Holm correction on known p-values against a hand-computed answer. Implement; run the test.
 
-(2026-12-07: `gold_clusters` joins posts that share a gold fact-check (connected components). `summarise` and `did_interval` resample whole clusters, and the sign-flip test flips per cluster. `tests_holm` corrects only the four tests of one summary; the family across systems is left to the tables (T8.4). BM25 pol, 1,367 queries: causal S@10 0.0914 (0.077-0.109), against (0.076-0.108) per post, so clustering barely widens it. Polish-English difference in differences on eng:3000: -0.039 (-0.075 to -0.004).)
+(2026-12-07: `gold_clusters` joins posts that share a gold fact-check (connected components). `summarise` and `did_interval` resample whole clusters, and the sign-flip test flips per cluster. `tests_holm` corrects only the four tests of one summary; the family across systems is left to the tables (T8.4). (2026-12-10: replaced by the table-level Holm of Step 4; `tests_holm` removed.) BM25 pol, 1,367 queries: causal S@10 0.0914 (0.077-0.109), against (0.076-0.108) per post, so clustering barely widens it. Polish-English difference in differences on eng:3000: -0.039 (-0.075 to -0.004).)
 
 - [ ] **Step 3:** Test: gap decomposition, where the random-to-causal gap equals answerability part plus ranking part on a synthetic case. Implement; run the test.
-- [ ] **Step 4:** Results tables from the results file: unconditional and answerable-only kept apart. Check against the PoC numbers.
+- [x] **Step 4:** Results tables from the results file: unconditional and answerable-only kept apart. Check against the PoC numbers.
+
+(2026-12-10: result rows now carry the S@10 interval and the p-value against the causal pool; `results_table` pools seeds (mean, widest interval, largest p) and applies Holm per answerable flag and margin; `scripts/results_tables.py` prints LaTeX rows. Results files of the old schema are refused and must be regenerated, which includes the EDEN runs of 10 Dec. Checked on a laptop `pol:200` BM25 run: random 0.605 and causal 0.075, as in the Task 6b note.)
 - [ ] **Step 5:** `make check`. Gate: core complete (4 systems x 3 protocols x 2 languages with cluster-bootstrap intervals, plus the cross-lingual pool); if not, all later tasks stop.
 
 ### Task 9: Failure coding and judge validation
