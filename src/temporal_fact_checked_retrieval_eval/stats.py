@@ -128,6 +128,9 @@ def corpus_summary(
         if per_post
         else 0.0,
         "gold_per_post_median": median(per_post.values()) if per_post else 0.0,
+        "posts_gold_1": sum(n == 1 for n in per_post.values()),
+        "posts_gold_2": sum(n == 2 for n in per_post.values()),
+        "posts_gold_3plus": sum(n >= 3 for n in per_post.values()),
         "fc_linked_share": (
             len({p.fact_check_id for p in pairs}) / len(fcs) if fcs else 0.0
         ),

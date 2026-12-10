@@ -5,9 +5,8 @@
   <p>
     <a href="https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval/actions/workflows/test.yaml"><img src="https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval/actions/workflows/test.yaml/badge.svg" alt="Pytest"></a>
     <a href="https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval/actions/workflows/prek.yaml"><img src="https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval/actions/workflows/prek.yaml/badge.svg" alt="Prek Checks"></a>
-    <a href="https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval/actions/workflows/codeql.yaml"><img src="https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval/actions/workflows/codeql.yaml/badge.svg" alt="CodeQL"></a>
     <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.12-blue.svg" alt="Python 3.12"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL%20v3-blue.svg" alt="License"></a>
   </p>
 </div>
 
@@ -90,6 +89,6 @@ See [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button rende
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+GNU General Public License v3.0. See [LICENSE](LICENSE).
 
 Copyright 2026 Pawel Pozorski.
