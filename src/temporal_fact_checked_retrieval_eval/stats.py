@@ -1,5 +1,6 @@
 """Descriptive statistics of a dated corpus: class balance, order, answerability."""
 
+import math
 import random
 import re
 import unicodedata
@@ -158,3 +159,54 @@ def sample_pairs(corpus: DatedCorpus, n: int, *, seed: int) -> list[GoldPair]:
     pairs = sorted(set(corpus.pairs), key=lambda p: (p.post_id, p.fact_check_id))
     rng = random.Random(seed)  # nosec B311 - seeded for a manual audit, not security
     return rng.sample(pairs, min(n, len(pairs)))
+
+
+def sample_failures(
+    hits: Sequence[Mapping[str, str]], language: str, n: int, *, seed: int
+) -> list[tuple[str, str]]:
+    """Up to ``n`` newly failing queries of ``language``: random hit, causal miss.
+
+    Draws round-robin over the systems (not system families), so each gets an even
+    share, and takes a post at most once; repeated hits rows count once. ``hits``
+    are rows of the per-query hits file; the language is the query set before any
+    ``:`` size, so ``pol+eng`` is not ``pol``.
+
+    Returns:
+        ``(system, post_id)`` pairs in draw order.
+    """
+    failing = sorted({
+        (h["system"], h["post_id"])
+        for h in hits
+        if h["query_set"].partition(":")[0] == language
+        and h["random"] == "1"
+        and h["causal"] == "0"
+    })
+    rng = random.Random(seed)  # nosec B311 - seeded for a manual annotation sample
+    systems = sorted({system for system, _ in failing})
+    queues = {}
+    for system in systems:
+        posts = [post for s, post in failing if s == system]
+        queues[system] = rng.sample(posts, len(posts))
+    picked: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    while len(picked) < n and any(queues.values()):
+        for system in systems:
+            queue = queues[system]
+            while queue and queue[-1] in seen:
+                queue.pop()
+            if queue and len(picked) < n:
+                post = queue.pop()
+                seen.add(post)
+                picked.append((system, post))
+    return picked
+
+
+def cohen_kappa(a: Sequence[str], b: Sequence[str]) -> float:
+    """Cohen's kappa of two annotators' codes; NaN when chance agreement is 1."""
+    if len(a) != len(b) or not a:
+        msg = "kappa needs two equally long, non-empty code lists"
+        raise ValueError(msg)
+    observed = sum(x == y for x, y in zip(a, b, strict=True)) / len(a)
+    count_a, count_b = Counter(a), Counter(b)
+    chance = sum(count_a[c] * count_b[c] for c in count_a) / len(a) ** 2
+    return (observed - chance) / (1 - chance) if chance < 1 else math.nan

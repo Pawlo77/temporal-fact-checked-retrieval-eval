@@ -54,7 +54,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I11 | Date audit URL sampler (T4.1) | W5 | - | ✓ |
 | I12 | Cross-lingual causal pool in `language_slice` (T7.1) | W5 | I2 | ✓ |
 | I13 | Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | I3 | ✓ |
-| I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | |
+| I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | ✓ |
 | I15 | 16 Dec feedback into the rebuttal | W5 | 16 Dec meeting | |
 | I16 | Results tables from the results file (T8.4) | W6 | I1, I13 | ✓ |
 | I17 | Kendall tau with bootstrap interval (T10.1) | W6 | - | |
@@ -325,7 +325,9 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 
 ### Task 9: Failure coding and judge validation
 
-- [ ] **Step 1:** Script that samples 50 queries passing under random and failing under causal (fixed seed) into a gitignored annotation sheet; test the sampler on the synthetic corpus.
+- [x] **Step 1:** Script that samples 50 queries passing under random and failing under causal (fixed seed) into a gitignored annotation sheet; test the sampler on the synthetic corpus.
+
+(2026-12-10: the PoC scripts write per-query hits with `--query-hits` (ids only); `scripts/failure_sheet.py` draws 25 Polish and 25 English failures round-robin over systems (not system families), each post once, into `data/processed/failure_sheet.csv` with texts and empty `code_a`/`code_b`, and never overwrites it. The sampler is tested on hand-built hits rows, not the synthetic corpus. `cohen_kappa` is tested for Step 2; `--kappa` prints kappa and code counts only.)
 - [ ] **Step 2:** Two annotators code the sheet with the codebook; compute Cohen's kappa with a tested helper. Errors are reported in aggregate only.
 - [ ] **Step 3:** Judge validation on AMC-16K if it has arrived; otherwise the sibling labels are reported as unvalidated.
 

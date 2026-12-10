@@ -112,6 +112,35 @@ def read_results(path: Path) -> list[ResultRow]:
         ]
 
 
+QUERY_HITS = ("system", "query_set", "post_id", "answerable", "random", "causal")
+"""Columns of the per-query hits file: ids only, never text; it stays gitignored."""
+
+
+def append_query_hits(
+    rows: Sequence[dict[str, Any]], path: Path, *, system: str, query_set: str
+) -> None:
+    """Append each query's S@10 hit under the random and causal pools to ``path``.
+
+    Both pools are the same for every seed, so one seed's rows are enough.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, QUERY_HITS)
+        if handle.tell() == 0:
+            writer.writeheader()
+        writer.writerows(
+            {
+                "system": system,
+                "query_set": query_set,
+                "post_id": r["post_id"],
+                "answerable": int(r["answerable"]),
+                "random": int(r["random"] > 0),
+                "causal": int(r["causal"] > 0),
+            }
+            for r in rows
+        )
+
+
 def tokenize(text: str) -> list[str]:
     """Lowercase word tokens."""
     return _TOKEN.findall(text.lower())
@@ -822,6 +851,7 @@ def run_languages(
     margin_days: int = 0,
     rerank: Callable[[DatedCorpus, list[str]], Rescore] | None = None,
     texts: tuple[Mapping[str, str], Mapping[str, str]] | None = None,
+    query_hits: Path | None = None,
 ) -> dict[str, Any]:
     """Run one system on the query set of each language spec.
 
@@ -839,6 +869,8 @@ def run_languages(
         rerank: Language slice and query ids to the reranker of the system, if any.
         texts: Post and fact-check texts; given, each spec also reports the effects
             of :func:`query_covariates` on the per-query loss.
+        query_hits: CSV that each spec's per-query hits are appended to, for the
+            failure sample (:func:`append_query_hits`); none if omitted.
 
     Returns:
         A JSON-ready report: sizes, times, summaries and gap decompositions (one per
@@ -889,6 +921,10 @@ def run_languages(
                 loss, covariates, clusters=clusters
             )
         out["peak_rss_mb"] = round(run.peak_rss_mb, 1)
+        if query_hits:
+            append_query_hits(
+                run.rows[SEEDS[0]], query_hits, system=system, query_set=spec
+            )
         if results:
             for seed, summary in summaries.items():
                 append_results(

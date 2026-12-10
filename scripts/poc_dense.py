@@ -96,6 +96,7 @@ def main() -> None:
         margin_days=args.margin_days,
         rerank=rerank,
         texts=(post_texts, fc_texts),
+        query_hits=args.query_hits,
     )
     print(json.dumps(out, indent=2))
 

@@ -64,6 +64,9 @@ def parser(
     args.add_argument(
         "--margin-days", type=int, default=0, help="causal pool margin in days"
     )
+    args.add_argument(
+        "--query-hits", type=Path, help="CSV to append per-query hits to (ids only)"
+    )
     return args
 
 
@@ -92,6 +95,7 @@ def main() -> None:
         results=args.results,
         margin_days=args.margin_days,
         texts=(post_texts, fc_texts),
+        query_hits=args.query_hits,
     )
     print(json.dumps(out, indent=2))
 

@@ -1,7 +1,13 @@
 """Tests for corpus summary statistics."""
 
+import csv
+import math
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import pytest
 
 from temporal_fact_checked_retrieval_eval.dataset import (
     DatedCorpus,
@@ -10,10 +16,13 @@ from temporal_fact_checked_retrieval_eval.dataset import (
     Post,
 )
 from temporal_fact_checked_retrieval_eval.dataset.synthetic import make_synthetic_corpus
+from temporal_fact_checked_retrieval_eval.poc import append_query_hits
 from temporal_fact_checked_retrieval_eval.stats import (
+    cohen_kappa,
     corpus_summary,
     cross_overlap,
     normalise_text,
+    sample_failures,
     sample_pairs,
     text_stats,
     text_summary,
@@ -144,3 +153,36 @@ def test_sample_pairs_is_fixed_by_the_seed_whatever_the_pair_order() -> None:
     assert len(set(sample)) == 20
     assert sample != sample_pairs(corpus, 20, seed=1)
     assert len(sample_pairs(corpus, 10_000, seed=0)) == len(corpus.pairs)
+
+
+def test_sample_failures_spreads_over_systems_and_takes_each_post_once(
+    tmp_path: Path,
+) -> None:
+    def rows(*hits: tuple[str, float, float]) -> list[dict[str, Any]]:
+        return [
+            {"post_id": p, "answerable": False, "random": r, "causal": c}
+            for p, r, c in hits
+        ]
+
+    path = tmp_path / "hits.csv"
+    failing = [("a", 1.0, 0.0), ("b", 1.0, 0.0), ("c", 1.0, 0.0)]
+    append_query_hits(rows(*failing), path, system="bm25", query_set="pol")
+    append_query_hits(
+        rows(("a", 1.0, 0.0), ("d", 1.0, 0.0), ("e", 1.0, 1.0)),
+        path,
+        system="e5",
+        query_set="pol",
+    )
+    append_query_hits(rows(("x", 1.0, 0.0)), path, system="e5", query_set="pol+eng")
+    with path.open(newline="", encoding="utf-8") as handle:
+        hits = list(csv.DictReader(handle))
+    picked = sample_failures(hits, "pol", 2, seed=0)
+    assert [system for system, _ in picked] == ["bm25", "e5"]
+    assert picked == sample_failures(hits, "pol", 2, seed=0)
+    every = [post for _, post in sample_failures(hits, "pol", 10, seed=0)]
+    assert sorted(every) == ["a", "b", "c", "d"]  # "a" fails twice, drawn once
+
+
+def test_cohen_kappa_matches_a_hand_computed_answer() -> None:
+    assert cohen_kappa(["x", "x", "y", "y"], ["x", "y", "y", "y"]) == pytest.approx(0.5)
+    assert math.isnan(cohen_kappa(["x", "x"], ["x", "x"]))
