@@ -49,7 +49,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I6 | Margin parameter `margin_days` (T3) | W4 | I2 | ✓ |
 | I7 | Reranker wrapper and test (T6.2-6.3) | W4 | I2 | ✓ |
 | I8 | BM25 with causal term statistics (T6b.1-6b.3) | W4 | I2, I6 | ✓ |
-| I9 | Gap decomposition with covariates (T8.3) | W4 | I2 | |
+| I9 | Gap decomposition with covariates (T8.3) | W4 | I2 | ✓ |
 | I10 | 9 Dec feedback into the rebuttal | W4 | 9 Dec meeting | |
 | I11 | Date audit URL sampler (T4.1) | W5 | - | ✓ |
 | I12 | Cross-lingual causal pool in `language_slice` (T7.1) | W5 | I2 | ✓ |
@@ -315,7 +315,9 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 
 (2026-12-07: `gold_clusters` joins posts that share a gold fact-check (connected components). `summarise` and `did_interval` resample whole clusters, and the sign-flip test flips per cluster. `tests_holm` corrects only the four tests of one summary; the family across systems is left to the tables (T8.4). (2026-12-10: replaced by the table-level Holm of Step 4; `tests_holm` removed.) BM25 pol, 1,367 queries: causal S@10 0.0914 (0.077-0.109), against (0.076-0.108) per post, so clustering barely widens it. Polish-English difference in differences on eng:3000: -0.039 (-0.075 to -0.004).)
 
-- [ ] **Step 3:** Test: gap decomposition, where the random-to-causal gap equals answerability part plus ranking part on a synthetic case. Implement; run the test.
+- [x] **Step 3:** Test: gap decomposition, where the random-to-causal gap equals answerability part plus ranking part on a synthetic case. Implement; run the test.
+
+(2026-12-10: `gap_decomposition` splits the gap into answerability, pool size (a lower bound: the size-matched pool keeps the earlier gold) and composition, all over one query set; `run_languages` reports it per seed and, given texts, `covariate_effects` of `query_covariates` (signed log lag, overlap, cross-lingual gold, relationship type, log causal pool size). Not done: Shapley averaging over orders (the reverse chain needs a random-size pool of earlier fact-checks), and the earlier-sibling count, topic and platform covariates. BM25 Polish on the laptop: gap 0.539 = answerability 0.538 + pool size 0.001 + composition 0.000.)
 - [x] **Step 4:** Results tables from the results file: unconditional and answerable-only kept apart. Check against the PoC numbers.
 
 (2026-12-10: result rows now carry the S@10 interval and the p-value against the causal pool; `results_table` pools seeds (mean, widest interval, largest p) and applies Holm per answerable flag and margin; `scripts/results_tables.py` prints LaTeX rows. Results files of the old schema are refused and must be regenerated, which includes the EDEN runs of 10 Dec. Checked on a laptop `pol:200` BM25 run: random 0.605 and causal 0.075, as in the Task 6b note.)

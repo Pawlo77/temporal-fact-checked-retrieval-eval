@@ -17,7 +17,11 @@ from typing import Any
 import bm25s  # type: ignore[import-untyped]
 import numpy as np
 
-from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus, earliest_time
+from temporal_fact_checked_retrieval_eval.dataset import (
+    DatedCorpus,
+    GoldPair,
+    earliest_time,
+)
 from temporal_fact_checked_retrieval_eval.orchestration.reproducibility import (
     collect_reproducibility_report,
 )
@@ -573,6 +577,181 @@ def result_rows(
     ]
 
 
+def gap_decomposition(
+    rows: Sequence[dict[str, Any]],
+    *,
+    clusters: Sequence[int] | np.ndarray | None = None,
+    resamples: int = 1000,
+    seed: int = 0,
+) -> dict[str, dict[str, Any]]:
+    """Split the random-to-causal S@10 gap into parts that add up to it.
+
+    Every part is a sum over its queries divided by all queries of the one fixed
+    query set, so the parts are additive by construction:
+
+    - ``answerability``: random hits of queries with no earlier gold, which no
+      causal pool can retrieve;
+    - ``pool_size``: random minus size-matched hits of answerable queries; the
+      size-matched pool always holds the earlier gold, so this is a lower bound on
+      the effect of size alone;
+    - ``composition``: size-matched minus causal hits of answerable queries, the
+      effect of the pool holding earlier rather than random fact-checks.
+
+    ``answerability`` is a partition of the queries and does not depend on order.
+    The other two follow the fixed chain random, size-matched, causal; the reverse
+    order would need a random-size pool of earlier fact-checks, which is not built,
+    so no Shapley averaging over orders is done.
+
+    Args:
+        rows: Output of :func:`evaluate_scores`.
+        clusters: Cluster of each row, see :func:`summarise`.
+        resamples: Cluster-bootstrap resamples, shared by all parts.
+        seed: Bootstrap seed.
+
+    Returns:
+        ``gap`` and each part with its ``estimate`` and 95% interval ``ci``.
+    """
+    hit = {n: np.array([r[n] > 0 for r in rows], float) for n in PROTOCOLS}
+    answerable = np.array([r["answerable"] for r in rows], float)
+    parts = {
+        "gap": hit["random"] - hit["causal"],
+        "answerability": (1 - answerable) * hit["random"],
+        "pool_size": answerable * (hit["random"] - hit["size_matched"]),
+        "composition": answerable * (hit["size_matched"] - hit["causal"]),
+    }
+    labels = _dense(clusters, len(rows))
+    size = labels.max() + 1
+    draws = np.random.default_rng(seed).integers(0, size, (resamples, size))
+    ones = np.ones(len(rows))
+    return {
+        name: {
+            "estimate": float(values.mean()),
+            "ci": [
+                float(x)
+                for x in np.percentile(
+                    _boot_means(values, ones, labels, draws), [2.5, 97.5]
+                )
+            ],
+        }
+        for name, values in parts.items()
+    }
+
+
+def query_covariates(
+    corpus: DatedCorpus,
+    post_ids: Sequence[str],
+    post_texts: Mapping[str, str],
+    fc_texts: Mapping[str, str],
+) -> dict[str, np.ndarray]:
+    """Per-query covariates of the gap, aligned with ``post_ids``.
+
+    Returns:
+        ``log_lag_days``: signed ``log1p`` of the days from the earliest dated gold
+        fact-check to the post, positive when the gold is earlier, NaN when no gold
+        is dated; ``overlap``: best token Jaccard overlap of the post with a gold
+        text; ``cross_lingual``: a gold fact-check is in another language;
+        ``rel_<type>``: some gold pair has that relationship (versus none has),
+        for every type but the most common.
+    """
+    gold: dict[str, list[GoldPair]] = {}
+    for pair in corpus.pairs:
+        gold.setdefault(pair.post_id, []).append(pair)
+    types = Counter(p.relationship for p in corpus.pairs if p.relationship)
+    flags = [kind for kind, _ in types.most_common()[1:]]
+    out = {
+        name: np.zeros(len(post_ids))
+        for name in ("log_lag_days", "overlap", "cross_lingual")
+    } | {f"rel_{kind}": np.zeros(len(post_ids)) for kind in flags}
+    for i, post_id in enumerate(post_ids):
+        post, pairs = corpus.posts[post_id], gold.get(post_id, [])
+        fcs = [corpus.fact_checks[p.fact_check_id] for p in pairs]
+        times = [t for f in fcs if (t := earliest_time(f.instances)) is not None]
+        post_time = earliest_time(post.instances)
+        days = (
+            (post_time - min(times)).total_seconds() / 86_400
+            if times and post_time
+            else math.nan
+        )
+        out["log_lag_days"][i] = math.copysign(math.log1p(abs(days)), days)
+        words = set(tokenize(post_texts.get(post_id, "")))
+        out["overlap"][i] = max(
+            (
+                len(words & (fc := set(tokenize(fc_texts.get(f.id, "")))))
+                / (len(words | fc) or 1)
+                for f in fcs
+            ),
+            default=0.0,
+        )
+        out["cross_lingual"][i] = any(f.language != post.language for f in fcs)
+        for kind in flags:
+            out[f"rel_{kind}"][i] = any(p.relationship == kind for p in pairs)
+    return out
+
+
+def covariate_effects(
+    loss: Sequence[float] | np.ndarray,
+    covariates: Mapping[str, np.ndarray],
+    *,
+    clusters: Sequence[int] | np.ndarray | None = None,
+    resamples: int = 1000,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Linear regression of the per-query loss on the covariates.
+
+    Queries with a NaN covariate are dropped and constant covariates left out. The
+    intervals come from a cluster bootstrap, done as weighted least squares with each
+    query weighted by how often its cluster was drawn; resamples where a covariate
+    turns constant are skipped. With the random-minus-causal loss, lag and causal
+    pool size are tied to answerability by construction, so their effects partly
+    restate the answerability part of :func:`gap_decomposition`.
+
+    Args:
+        loss: Per-query loss, such as random minus causal hit.
+        covariates: Name to per-query values, see :func:`query_covariates`.
+        clusters: Cluster of each query, see :func:`summarise`.
+        resamples: Bootstrap resamples.
+        seed: Bootstrap seed.
+
+    Returns:
+        ``n`` queries used, ``dropped`` constant covariates, ``resamples`` kept and,
+        per kept covariate and ``intercept``, ``coef`` and the 95% interval ``ci``.
+    """
+    y = np.asarray(loss, dtype=float)
+    keep = np.all([np.isfinite(v) for v in covariates.values()], axis=0)
+    names = [n for n, v in covariates.items() if np.ptp(v[keep]) > 0]
+    x = np.column_stack([np.ones(keep.sum())] + [covariates[n][keep] for n in names])
+    y = y[keep]
+    labels = _dense(None if clusters is None else np.asarray(clusters)[keep], len(y))
+    size = labels.max() + 1
+    rng = np.random.default_rng(seed)
+
+    def fit(w: np.ndarray) -> np.ndarray | None:
+        root = np.sqrt(w)
+        coef, _, rank, _ = np.linalg.lstsq(x * root[:, None], y * root, rcond=None)
+        return coef if rank == x.shape[1] else None
+
+    coef = fit(np.ones(len(y)))
+    if coef is None:
+        msg = "covariates are collinear"
+        raise ValueError(msg)
+    boot = [
+        b
+        for _ in range(resamples)
+        if (b := fit(np.bincount(rng.integers(0, size, size), minlength=size)[labels]))
+        is not None
+    ]
+    low, high = np.percentile(boot, [2.5, 97.5], axis=0)
+    out: dict[str, Any] = {
+        "n": int(keep.sum()),
+        "dropped": [n for n in covariates if n not in names],
+        "resamples": len(boot),
+    }
+    return out | {
+        name: {"coef": float(c), "ci": [float(lo), float(hi)]}
+        for name, c, lo, hi in zip(["intercept", *names], coef, low, high, strict=True)
+    }
+
+
 @dataclass(frozen=True, slots=True)
 class TableCell:
     """One pool of one system and query set, pooled over seeds."""
@@ -642,6 +821,7 @@ def run_languages(
     results: Path | None = None,
     margin_days: int = 0,
     rerank: Callable[[DatedCorpus, list[str]], Rescore] | None = None,
+    texts: tuple[Mapping[str, str], Mapping[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Run one system on the query set of each language spec.
 
@@ -657,10 +837,13 @@ def run_languages(
         results: CSV that the rows are appended to after each spec; none if omitted.
         margin_days: Margin of the causal pool, see :func:`evaluate_scores`.
         rerank: Language slice and query ids to the reranker of the system, if any.
+        texts: Post and fact-check texts; given, each spec also reports the effects
+            of :func:`query_covariates` on the per-query loss.
 
     Returns:
-        A JSON-ready report: sizes, times and summaries per spec, peak memory and, when
-        both were run, the Polish-English difference in differences.
+        A JSON-ready report: sizes, times, summaries and gap decompositions (one per
+        seed) per spec, peak memory and, when both were run, the Polish-English
+        difference in differences.
     """
     environment = collect_reproducibility_report()
     commit = environment.git_commit_hash + ("-dirty" if environment.git_dirty else "")
@@ -693,7 +876,18 @@ def run_languages(
             "build_seconds": round(build_seconds, 1),
             "score_seconds": round(run.seconds, 1),
             "runs": list(summaries.values()),
+            "gaps": [
+                gap_decomposition(rows, clusters=clusters) for rows in run.rows.values()
+            ],
         }
+        if texts:
+            rows = run.rows[SEEDS[0]]  # random and causal hits do not depend on seed
+            covariates = query_covariates(sub, queries, *texts)
+            covariates["log_pool"] = np.log1p([r["pool_size"] for r in rows])
+            loss = [float(r["random"] > 0) - float(r["causal"] > 0) for r in rows]
+            out[spec]["covariate_effects"] = covariate_effects(
+                loss, covariates, clusters=clusters
+            )
         out["peak_rss_mb"] = round(run.peak_rss_mb, 1)
         if results:
             for seed, summary in summaries.items():

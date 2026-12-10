@@ -21,11 +21,14 @@ from temporal_fact_checked_retrieval_eval.poc import (
     append_results,
     bm25_score_fn,
     causal_bm25_score_fn,
+    covariate_effects,
     did_interval,
     evaluate_scores,
+    gap_decomposition,
     gold_clusters,
     holm,
     paired_permutation_p,
+    query_covariates,
     read_results,
     result_rows,
     results_table,
@@ -184,6 +187,62 @@ def test_cluster_bootstrap_is_wider_than_the_post_bootstrap() -> None:
 
 def test_holm_matches_a_hand_computed_answer() -> None:
     assert holm([0.01, 0.04, 0.03, 0.5]) == pytest.approx([0.04, 0.09, 0.09, 0.5])
+
+
+def test_gap_parts_add_up_to_the_random_to_causal_gap() -> None:
+    def row(answerable: bool, *hits: float) -> dict[str, Any]:
+        return {"answerable": answerable} | dict(
+            zip(("random", "size_matched", "causal"), hits, strict=True)
+        )
+
+    rows = [
+        row(False, 1.0, 0.0, 0.0),  # lost: no gold predates the post
+        row(True, 1.0, 0.0, 0.0),  # lost to the smaller pool
+        row(True, 0.5, 0.5, 0.0),  # lost to the earlier fact-checks
+        row(True, 1.0, 1.0, 1.0),
+    ]
+    out = gap_decomposition(rows, resamples=50)
+    parts = {name: out[name]["estimate"] for name in out}
+    assert parts["gap"] == pytest.approx(sum(parts.values()) - parts["gap"])
+    assert parts == {
+        "gap": 0.75,
+        "answerability": 0.25,
+        "pool_size": 0.25,
+        "composition": 0.25,
+    }
+
+
+def test_query_covariates_sign_the_lag_and_measure_overlap() -> None:
+    corpus, fc_texts, post_texts = _setup()
+    pairs = (
+        GoldPair("p_ok", "f_early", "backlink"),
+        GoldPair("p_late", "f_late", "backlink"),
+        GoldPair("p_late", "f_noise1", "claimreview_schema"),
+    )
+    english = replace(corpus.fact_checks["f_noise1"], language="eng")
+    corpus = replace(
+        corpus, pairs=pairs, fact_checks=corpus.fact_checks | {"f_noise1": english}
+    )
+    out = query_covariates(corpus, ["p_ok", "p_late"], post_texts, fc_texts)
+    # p_late's earliest gold is now f_noise1, 425 days before it
+    assert out["log_lag_days"] == pytest.approx([np.log1p(60), np.log1p(425)])
+    assert out["overlap"] == pytest.approx([3 / 4, 3 / 4])
+    assert out["cross_lingual"].tolist() == [0, 1]
+    assert out["rel_claimreview_schema"].tolist() == [0, 1]
+    assert "rel_backlink" not in out
+
+
+def test_covariate_effects_recover_a_slope_and_skip_unusable_columns() -> None:
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=400)
+    loss = 0.2 + 0.5 * x + rng.normal(scale=0.1, size=400)
+    x[0] = np.nan
+    out = covariate_effects(
+        loss, {"x": x, "constant": np.ones(400)}, clusters=np.arange(400) // 4
+    )
+    assert (out["n"], out["dropped"]) == (399, ["constant"])
+    assert out["x"]["coef"] == pytest.approx(0.5, abs=0.02)
+    assert out["x"]["ci"][0] < 0.5 < out["x"]["ci"][1]
 
 
 def test_did_interval_is_the_difference_of_penalties() -> None:

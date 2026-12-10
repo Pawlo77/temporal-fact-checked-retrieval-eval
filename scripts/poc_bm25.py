@@ -91,6 +91,7 @@ def main() -> None:
         model_id="bm25s default, \\w+ tokens",
         results=args.results,
         margin_days=args.margin_days,
+        texts=(post_texts, fc_texts),
     )
     print(json.dumps(out, indent=2))
 
