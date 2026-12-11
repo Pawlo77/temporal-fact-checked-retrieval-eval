@@ -74,8 +74,8 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C6 | Gap decomposition numbers | W4 | I9, C3; rerun after C14 | |
 | C7 | Date audit, 200 URLs by hand (T4.2-4.4) | W1, moved to W5 | I11 | |
 | C8 | mmlw EN (T6.1) | W2, moved to W5 | I2; laptop while EDEN is down | |
-| C9 | Reranker runs: PL full, EN sample (T6.4) | W2, moved to W5 | I7 | |
-| C10 | Cross-lingual pool, 4 systems (T7.2) | W5 | I12, C8, C9 | |
+| C9 | Reranker runs: PL full, EN sample (T6.4) | W2, moved to W5 | I7 | ✓ |
+| C10 | Cross-lingual pool, 4 systems (T7.2) | W5 | I12, C8, C9 | ✓ |
 | C11 | Cluster-bootstrap intervals on all rows | W5 | I13, C7 (posts per gold fact-check), C8-C10 | |
 | C12 | 50 failure annotations and kappa (T9.2) | W5 | I14, C3 | |
 | C13 | Judge validation on AMC-16K (T9.3) | W5 | AMC-16K access | |
@@ -277,7 +277,9 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 - [x] **Step 3:** Implement the wrapper with `sentence_transformers.CrossEncoder` (`BAAI/bge-reranker-v2-m3`). Run the test.
 
 (2026-12-06: built as a pool-aware reranker, not a `score_fn` wrapper. Taking the full pool's top 100 and masking afterwards left the causal and size-matched pools with only the candidates they contain, which biased the reranker's causal gap. Now each pool reranks its own first-stage top 100 (`RERANK_TOP`); `run_system` caches each post and fact-check pair across pools and seeds. Run with `poc_dense.py e5 --rerank`; raw logits, not the default sigmoid, avoid ties.)
-- [ ] **Step 4:** Run the reranker over e5 for Polish and English on EDEN. Check the rows.
+- [x] **Step 4:** Run the reranker over e5 for Polish and English on EDEN. Check the rows.
+
+(2026-12-11: EDEN job 2061112, Polish in full and `eng:3000`. S@10 random/causal: Polish 0.732/0.097, English 0.665/0.063; answerable-only causal 0.868 (152) and 0.602 (314), against 0.836 and 0.591 for e5 alone. Rows in the gitignored `data/processed/core/e5bge.csv`. Step 1 (mmlw English) runs as job 2062545 after two time-outs at 4 h and 6 h.)
 - [ ] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
 
 ### Task 6b: BM25 with causal term statistics
@@ -299,7 +301,9 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 No new pool code: the cross-lingual pool is the causal pool of a corpus with Polish posts and Polish plus English fact-checks.
 
 - [x] **Step 1:** Test: `DatedCorpus` with Polish posts and all PL+EN fact-checks gives a causal pool that contains English fact-checks dated before the post and none after. Run; make it pass (extend `language_slice` with a fact-check language set only if needed).
-- [ ] **Step 2:** Run the 4 systems with spec `pol+eng` (rows with language `pol+eng`; their causal rows are the cross-lingual causal pool). Check the rows.
+- [x] **Step 2:** Run the 4 systems with spec `pol+eng` (rows with language `pol+eng`; their causal rows are the cross-lingual causal pool). Check the rows.
+
+(2026-12-11: EDEN jobs 2061109 and 2061113-2061115; pool 175,474 fact-checks, 153 answerable against 152. Causal S@10 is unchanged (BM25 0.091, e5 0.093, mmlw 0.092, e5 + bge 0.097), while the wider random pool lowers random S@10, mmlw most (0.752 to 0.656). An earlier English debunk rescues one Polish post.)
 
 (2026-12-07, Step 1: `language_slice` takes `fact_check_languages`; `run_languages` reads `pol+eng` as the `pol` query set (1,367 posts with Polish gold) against Polish and English fact-checks, where English gold counts too, so the two runs are paired. Its random and size-matched rows come from the wider pool too. Rows keep language `pol+eng` and the usual pool names instead of a `cross_lingual_causal` label. BM25 check: answerable 152 to 153; causal S@10 0.0914 (0.076-0.108) to 0.0907 (0.075-0.107), pool 9,044 to 175,474; BM25 cannot match across languages, so the dense systems carry RQ3b.)
 - [ ] **Step 3:** `make check`.
