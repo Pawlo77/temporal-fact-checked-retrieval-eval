@@ -5,7 +5,7 @@ domain: experiments
 parent: "[[temporal-fact-checked-retrieval-eval]]"
 status: in progress
 created: 2026-11-28
-updated: 2026-12-06
+updated: 2026-12-12
 tags: [plan, report, experiments, phase2, phase3]
 related:
   - "[[2026-10-27-temporal-retrieval-eval|Project plan]]"
@@ -279,7 +279,9 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 (2026-12-06: built as a pool-aware reranker, not a `score_fn` wrapper. Taking the full pool's top 100 and masking afterwards left the causal and size-matched pools with only the candidates they contain, which biased the reranker's causal gap. Now each pool reranks its own first-stage top 100 (`RERANK_TOP`); `run_system` caches each post and fact-check pair across pools and seeds. Run with `poc_dense.py e5 --rerank`; raw logits, not the default sigmoid, avoid ties.)
 - [x] **Step 4:** Run the reranker over e5 for Polish and English on EDEN. Check the rows.
 
-(2026-12-11: EDEN job 2061112, Polish in full and `eng:3000`. S@10 random/causal: Polish 0.732/0.097, English 0.665/0.063; answerable-only causal 0.868 (152) and 0.602 (314), against 0.836 and 0.591 for e5 alone. Rows in the gitignored `data/processed/core/e5bge.csv`. Step 1 (mmlw English) runs as job 2062545 after two time-outs at 4 h and 6 h.)
+(2026-12-11: EDEN job 2061112, Polish in full and `eng:3000`. S@10 random/causal: Polish 0.732/0.097, English 0.665/0.063; answerable-only causal 0.868 (152) and 0.602 (314), against 0.836 and 0.573 for e5 alone on the same queries; neither gain is significant (paired permutation p 0.13 and 0.20, uncorrected). Rows in the gitignored `data/processed/core/e5bge.csv`. Step 1 (mmlw English) completed as job 2062545 after two time-outs at 4 h and 6 h.)
+
+(2026-12-12, Step 1: the mmlw checkpoint is float16, so all mmlw runs so far scored in float16: 19% of Polish queries tie at the top-10 cut-off, broken by corpus order, and English took 14 h. In float32 at most 3 of 1,367 Polish queries change and causal S@10 stays 0.0929. `poc_dense.py` now loads encoders in float32; mmlw is rerun on `pol`, `eng` and `pol+eng`, and Step 1 stays open until those rows are checked.)
 - [ ] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
 
 ### Task 6b: BM25 with causal term statistics

@@ -49,7 +49,8 @@ def main() -> None:
     model_arg.add_argument("--rerank", action="store_true", help=f"add {RERANKER}")
     args = parser(__doc__, parents=[model_arg]).parse_args()
     name, revision, query_prefix, passage_prefix = MODELS[args.model]
-    model = SentenceTransformer(name, revision=revision)
+    # mmlw ships float16 weights; scores in float16 tie at the top 10 and are slow.
+    model = SentenceTransformer(name, revision=revision).float()
     corpus, fc_texts, post_texts = load_v2(args.root)
 
     def encode(texts: list[str]) -> np.ndarray:
