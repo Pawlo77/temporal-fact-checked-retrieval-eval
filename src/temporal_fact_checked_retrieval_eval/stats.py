@@ -7,7 +7,9 @@ import unicodedata
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
+from itertools import combinations
 from statistics import median
+from typing import Any
 
 import numpy as np
 
@@ -16,7 +18,11 @@ from temporal_fact_checked_retrieval_eval.dataset import (
     GoldPair,
     earliest_time,
 )
-from temporal_fact_checked_retrieval_eval.poc import tokenize
+from temporal_fact_checked_retrieval_eval.poc import (
+    holm,
+    paired_permutation_p,
+    tokenize,
+)
 
 _URL = re.compile(r"(?:https?://|www\.)\S+")
 """URLs differ between reposts of one text, so they are dropped before hashing."""
@@ -210,3 +216,77 @@ def cohen_kappa(a: Sequence[str], b: Sequence[str]) -> float:
     count_a, count_b = Counter(a), Counter(b)
     chance = sum(count_a[c] * count_b[c] for c in count_a) / len(a) ** 2
     return (observed - chance) / (1 - chance) if chance < 1 else math.nan
+
+
+def kendall_tau(a: np.ndarray, b: np.ndarray) -> float:
+    """Kendall's tau-b of two score lists; NaN when all scores of one list tie."""
+    i, j = np.triu_indices(len(a), 1)
+    x, y = np.sign(a[i] - a[j]), np.sign(b[i] - b[j])
+    untied = np.count_nonzero(x) * np.count_nonzero(y)
+    return float((x * y).sum() / math.sqrt(untied)) if untied else math.nan
+
+
+def ranking_change(
+    hits: Mapping[str, np.ndarray],
+    clusters: np.ndarray,
+    *,
+    resamples: int = 1000,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Compare the system ranking by S@10 under the random and the causal pool.
+
+    Args:
+        hits: System to its 0/1 hits, one row per query and the columns random and
+            causal; all systems share the queries and their order.
+        clusters: Dense cluster label of each query (``gold_clusters``).
+        resamples: Cluster-bootstrap resamples, shared by all systems.
+        seed: Seed of the bootstrap and the permutation tests.
+
+    Returns:
+        ``tau`` (tau-b) with its 95% interval ``ci`` over the resamples where it is
+        defined, and ``pairs``: per system pair the S@10 difference and the
+        Holm-adjusted p-value under each pool, ``reversed`` when the differences have
+        opposite signs, and ``significant`` when both then have p < 0.05. The Holm
+        family is every pair under both pools.
+    """
+    size = int(clusters.max()) + 1
+    # System x pool x cluster; all systems share the queries, so sums rank as means.
+    sums = np.array([
+        [np.bincount(clusters, column, size) for column in matrix.T]
+        for matrix in hits.values()
+    ])
+    rng = np.random.default_rng(seed)
+    boot = []
+    for _ in range(resamples):
+        drawn = sums @ np.bincount(rng.integers(0, size, size), minlength=size)
+        boot.append(kendall_tau(drawn[:, 0], drawn[:, 1]))
+    defined = [tau for tau in boot if not math.isnan(tau)]
+    total = sums.sum(axis=2)
+    names = list(hits)
+    pairs = list(combinations(range(len(names)), 2))
+    adjusted = holm([
+        paired_permutation_p(sums[a, pool], sums[b, pool], seed=seed)
+        for a, b in pairs
+        for pool in (0, 1)
+    ])
+    rows = []
+    for n, (a, b) in enumerate(pairs):
+        random_diff, causal_diff = (total[a] - total[b]) / len(clusters)
+        p_random, p_causal = adjusted[2 * n : 2 * n + 2]
+        is_reversed = bool(random_diff * causal_diff < 0)
+        rows.append({
+            "systems": (names[a], names[b]),
+            "random_diff": float(random_diff),
+            "causal_diff": float(causal_diff),
+            "p_random": p_random,
+            "p_causal": p_causal,
+            "reversed": is_reversed,
+            "significant": is_reversed and max(p_random, p_causal) < 0.05,
+        })
+    return {
+        "tau": kendall_tau(total[:, 0], total[:, 1]),
+        "ci": [float(x) for x in np.percentile(defined, [2.5, 97.5])]
+        if defined
+        else [math.nan, math.nan],
+        "pairs": rows,
+    }

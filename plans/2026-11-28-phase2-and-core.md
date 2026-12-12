@@ -57,7 +57,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | ✓ |
 | I15 | 16 Dec feedback into the rebuttal | W5 | 16 Dec meeting | |
 | I16 | Results tables from the results file (T8.4) | W6 | I1, I13 | ✓ |
-| I17 | Kendall tau with bootstrap interval (T10.1) | W6 | - | |
+| I17 | Kendall tau with bootstrap interval (T10.1) | W6 | - | ✓ |
 | I18 | Release check and licence table (T11.1-11.2) | W6 | - | |
 | I19 | Write-up draft (T13) | W6 | I16, C6, C12, C15 | |
 | I20 | Final report, rebuttal, reproducibility checklist, video | 8-13 Jan | I10, I15, I18, I19 | |
@@ -82,6 +82,8 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C14 | Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | C8-C11 | |
 | C15 | Ranking reversal and venue decision (T10.2-10.3) | W6 | I17, C14 | |
 | C16 | Core+: LLM reranking, RQ4 (T12) | 24 Dec-7 Jan | C14, GPU time | |
+| C17 | Optional: e5 and mmlw at margins 1 and 7 days, PL and EN | W5-W6 | I6, GPU time; not part of the gate | |
+| C18 | Optional: e5 + bge on all English queries | W5-W6 | I7, GPU time; not part of the gate | |
 
 ## Part 1: Phase 2 course requirements
 
@@ -339,7 +341,10 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 
 ### Task 10: Ranking reversal and venue decision
 
-- [ ] **Step 1:** Test: Kendall tau with a bootstrap interval on two known rankings. Implement; run the test.
+- [x] **Step 1:** Test: Kendall tau with a bootstrap interval on two known rankings. Implement; run the test.
+
+(2026-12-12: `ranking_change` in `stats.py`, printed by `scripts/ranking_reversal.py`. Step 2 waits for the float32 mmlw rows.)
+
 - [ ] **Step 2:** Rank the 4 systems under random and causal; list every pairwise reversal with its significance and whether the best system changes.
 - [ ] **Step 3:** Apply the Project plan venue rule and record the decision in this plan. `make check`.
 

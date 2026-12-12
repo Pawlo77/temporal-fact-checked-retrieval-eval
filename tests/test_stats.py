@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 from temporal_fact_checked_retrieval_eval.dataset import (
@@ -21,7 +22,9 @@ from temporal_fact_checked_retrieval_eval.stats import (
     cohen_kappa,
     corpus_summary,
     cross_overlap,
+    kendall_tau,
     normalise_text,
+    ranking_change,
     sample_failures,
     sample_pairs,
     text_stats,
@@ -186,3 +189,31 @@ def test_sample_failures_spreads_over_systems_and_takes_each_post_once(
 def test_cohen_kappa_matches_a_hand_computed_answer() -> None:
     assert cohen_kappa(["x", "x", "y", "y"], ["x", "y", "y", "y"]) == pytest.approx(0.5)
     assert math.isnan(cohen_kappa(["x", "x"], ["x", "x"]))
+
+
+def test_kendall_tau_matches_hand_computed_answers() -> None:
+    ranks = np.array([1.0, 2.0, 3.0, 4.0])
+    assert kendall_tau(ranks, np.array([1.0, 2.0, 4.0, 3.0])) == pytest.approx(4 / 6)
+    assert kendall_tau(ranks, np.array([1.0, 2.0, 3.0, 3.0])) == pytest.approx(
+        5 / math.sqrt(30)
+    )
+    assert math.isnan(kendall_tau(ranks, np.ones(4)))
+
+
+@pytest.mark.parametrize(("block", "significant"), [(1, True), (50, False)])
+def test_ranking_change_needs_enough_clusters_to_call_a_reversal_significant(
+    block: int, significant: bool
+) -> None:
+    first = np.arange(100) < 50
+    hits = {
+        "a": np.column_stack([np.ones(100), np.zeros(100)]),
+        "b": np.column_stack([first, first]).astype(float),
+    }
+    out = ranking_change(hits, np.arange(100) // block, resamples=50)
+    (pair,) = out["pairs"]
+    assert out["tau"] == -1.0
+    # With two clusters, resamples that tie the systems have no tau and are dropped.
+    assert out["ci"] == [-1.0, -1.0]
+    assert (pair["random_diff"], pair["causal_diff"]) == (0.5, -0.5)
+    assert pair["reversed"]
+    assert pair["significant"] is significant
