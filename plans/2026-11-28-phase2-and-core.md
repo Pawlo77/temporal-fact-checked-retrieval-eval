@@ -58,7 +58,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I15 | 16 Dec feedback into the rebuttal | W5 | 16 Dec meeting | |
 | I16 | Results tables from the results file (T8.4) | W6 | I1, I13 | ✓ |
 | I17 | Kendall tau with bootstrap interval (T10.1) | W6 | - | ✓ |
-| I18 | Release check and licence table (T11.1-11.2) | W6 | - | |
+| I18 | Release check and licence table (T11.1-11.2) | W6 | - | ✓ |
 | I19 | Write-up draft (T13) | W6 | I16, C6, C12, C15 | |
 | I20 | Final report, rebuttal, reproducibility checklist, video | 8-13 Jan | I10, I15, I18, I19 | |
 
@@ -350,9 +350,11 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 
 ### Task 11: Release check
 
-- [ ] **Step 1:** Test: a check that fails when a tracked file contains post text or id lists (scan the git index for columns or values from the raw data). Run it on the repository.
-- [ ] **Step 2:** Licence table for datasets, models and tools.
-- [ ] **Step 3:** Update the stale project note `knowledge/temporal-fact-checked-retrieval-eval.md` and the Project plan status.
+- [x] **Step 1:** Test: a check that fails when a tracked file contains post text or id lists (scan the git index for columns or values from the raw data). Run it on the repository.
+- [x] **Step 2:** Licence table for datasets, models and tools.
+- [x] **Step 3:** Update the stale project note `knowledge/temporal-fact-checked-retrieval-eval.md` and the Project plan status.
+
+(2026-12-12: `scripts/release_check.py` finds nothing in the tracked files; one-off runs over the git history and the text of the committed PDFs were clean too. It does not find texts under 10 words, lists under 20 ids or ids under 5 digits. Licence table: `data/README.md`. Rerun the check before the Phase 3 release.)
 
 ### Task 12: Core+ (only if the core gate held and GPU time is confirmed)
 

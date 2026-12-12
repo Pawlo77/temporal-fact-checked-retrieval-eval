@@ -3,9 +3,9 @@ title: "Temporal retrieval evaluation plan"
 type: plan
 domain: vault
 parent: "[[temporal-fact-checked-retrieval-eval]]"
-status: draft
+status: in progress
 created: 2026-10-27
-updated: 2026-12-06
+updated: 2026-12-12
 tags: [plan, task, proposal]
 related:
   - "[[2026-11-28-phase2-and-core|Phase 2 and core plan]]"
@@ -147,7 +147,7 @@ PFCR benchmarks (MultiClaim, SemEval-2025 Task 7) score systems against a search
 - **Privacy of posts:** posts are real people's text, so no verbatim post text appears in the paper, the repository or the release; examples are paraphrased; errors are reported in aggregate, never per outlet or author.
 - **Licences:** MultiClaim's code (GPL-3.0) is not copied into this repository (the protocol is reimplemented from the paper); the licence of every dataset, model and tool used is recorded in a table in the repository and the paper.
 - Not used: MIRACL, Mr. TyDi (no timestamps) and X-Fact (veracity, not retrieval); LiveFact, ChronoQA and StreamingQA only as optional demonstrations beyond PFCR.
-- Release: id lists, cutoffs, judged ids and code that rebuilds the split from the official files; no post text. Whether id lists may be released is to be confirmed with the dataset authors in writing.
+- Release: code and cutoffs that rebuild the split from the official files; no post text, id lists or judged ids, which stay confidential at the dataset authors' request.
 - The brief's "reproduces from public data" is read as "reproduces for anyone granted MultiClaim access".
 
 ## 9. Tasks
@@ -208,7 +208,7 @@ PFCR benchmarks (MultiClaim, SemEval-2025 Task 7) score systems against a search
 
 ### Task 6: Release and paper (W5)
 
-- [ ] **Step 1:** Check the release against the access terms; ids, judged ids, prompts and code only; write the licence table (datasets, models, tools).
+- [ ] **Step 1:** Check the release against the access terms; prompts and code only, no ids; write the licence table (datasets, models, tools).
 - [ ] **Step 2:** Write the paper from the shared table and the released code.
 
 ## 10. Timeline and decision gates
@@ -230,7 +230,7 @@ About 10 usable supervisor Wednesdays remain (estimate) to the end of January 20
 
 ## 11. Deliverables
 
-- Split definitions as id lists plus code that rebuilds them from the official files; no post text.
+- Code that rebuilds the splits from the official files; no id lists and no post text.
 - The shared results table: at least four systems under the random and the temporal protocol, Polish and English, with significance tests; the central number is how much more the temporal split costs Polish.
 - The ranking-reversal analysis (RQ1b), the gap decomposition and the coded analysis of 50 newly failing queries.
 - Risk-coverage curves (RQ2c), cross-lingual pool recovery (RQ3b) and the time-decay figure.
@@ -269,7 +269,7 @@ The full register has 26 risks with checks and stop/go gates (Risk register). Th
   2. The effect generalises: a formal, dataset-agnostic protocol (Task 2 steps 3 and 4) plus a second dated dataset (Task 5 step 3), framed as a general causal-evaluation protocol for retrieval over a growing archive.
   3. A mechanism: the archive-density dose-response across seven languages (extended tier).
   4. A consequence for practice: the recovery analysis (Task 5 step 4).
-  5. A resource: the time-masked split released as id lists and code, rebuildable for a newer fact-check dump or another dated corpus by re-running the dataset-agnostic module (Task 2 step 3).
+  5. A resource: the time-masked split released as code, rebuildable for a newer fact-check dump or another dated corpus by re-running the dataset-agnostic module (Task 2 step 3).
 - **Decision rule:** after the core and the ranking-reversal check, aim at an A* venue only if reversals are significant or the best system changes and the answerable-rate gate holds; then unlock the second dataset before other extended work. Otherwise target Findings or SIGIR short.
 - **Timing:** ARR 4 January 2027 and SIGIR 21 January 2027 are not realistic for an A* attempt with about ten supervisor Wednesdays left; aim at the next ARR cycle after the course, with the deadline checked at that time.
 - **Claims to avoid:** anything the novelty position lists as not new; no claim that leakage is removed or that Polish is special without the within-language evidence.

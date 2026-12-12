@@ -89,6 +89,6 @@ See [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button rende
 
 ## License
 
-GNU General Public License v3.0. See [LICENSE](LICENSE).
+GNU General Public License v3.0. See [LICENSE](LICENSE). Licences of the datasets, models and tools: [`data/README.md`](data/README.md#licences).
 
 Copyright 2026 Pawel Pozorski.

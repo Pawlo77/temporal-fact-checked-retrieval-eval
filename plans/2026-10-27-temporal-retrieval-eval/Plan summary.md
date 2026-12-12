@@ -58,7 +58,7 @@ Internal work finishes before Christmas; course final remains 13 Jan 2027.
 ## Risks
 
 - We do not know how many Polish posts have an earlier fact-check; we measure this first. Below 150 such posts, the Polish-English comparison becomes descriptive.
-- MultiClaim access is restricted. We name every team member in one request and release only id lists and code, never post text.
+- MultiClaim access is restricted. We name every team member in one request and release only code, never id lists or post text.
 
 ## Open points
 
