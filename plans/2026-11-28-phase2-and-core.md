@@ -76,7 +76,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C8 | mmlw EN (T6.1) | W2, moved to W5 | I2; laptop while EDEN is down | ✓ |
 | C9 | Reranker runs: PL full, EN sample (T6.4) | W2, moved to W5 | I7 | ✓ |
 | C10 | Cross-lingual pool, 4 systems (T7.2) | W5 | I12, C8, C9 | ✓ |
-| C11 | Cluster-bootstrap intervals on all rows | W5 | I13, C7 (posts per gold fact-check), C8-C10 | |
+| C11 | Cluster-bootstrap intervals on all rows | W5 | I13, C7 (posts per gold fact-check), C8-C10 | ✓ |
 | C12 | 50 failure annotations and kappa (T9.2) | W5 | I14, C3 | |
 | C13 | Judge validation on AMC-16K (T9.3) | W5 | AMC-16K access | |
 | C14 | Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | C8-C11 | |
@@ -173,7 +173,7 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 - [x] **Step 3:** Update the F29 row to the true state: which systems ran under the three pools, which are planned. Build the PDF.
 - [ ] **Step 4:** Test: for every row, open the cited section and confirm it says what the row claims; fix rows that do not match.
 
-(2026-12-06: Step 3 holds after `e4042eb`: BM25 and e5 ran for PL and EN under the three pools, mmlw for PL only, the reranker did not run. Step 4 rerun on all 55 rows: the 29 Nov list now matches. Still off: M6 says the cross-lingual pool run is planned, but no week holds it; F29 says "deferred to Phase 3", the report says "planned" or "not run"; F22 and Q1 place the 138-of-152 caveat in Dates and ties, it is in Proof of concept and the mid-term Q&A points; M8 says a rerun without quotes is not planned, the report does not say so.)
+(2026-12-06: Step 3 holds after `e4042eb`: BM25 and e5 ran for PL and EN under the three pools, mmlw for PL only, the reranker did not run. Step 4 rerun on all 55 rows: the 29 Nov list now matches. Still off: M6 says the cross-lingual pool run is planned, but no week holds it; F29 says "deferred to Phase 3", the report says "planned" or "not run"; F22 and Q1 place the 138-of-152 caveat in Dates and ties, it is in Proof of concept and the mid-term Q&A points; M8 says a rerun without quotes is not planned, the report does not say so. 2026-12-13: Phase 2 is submitted, so these four go into the Phase 3 rebuttal, Task 13, Step 4.)
 
 (2026-11-29: rows S1 and M1-M12 added from the written comments under the mid-term video; questions asked aloud on 25 Nov were not recorded and are not included. Our replies under the video differ in places from the code, the data or the report; the rows give our own answers, which follow the code, not the quoted replies. Counts: `scripts/qa_stats.py`. Step 3 is open by decision: existing rows keep the team's wording, apart from table numbers, the places of F9, F10, Urbano and S1, and F22 and Q1, which now say planned; F29 still says W3.)
 
@@ -193,11 +193,13 @@ A restated remark scores 0; every row quotes the remark, answers it and names th
 
 ### Task 9: Submission checks
 
-- [ ] **Step 1:** Acceptance checklist: contribution table, LLM declaration, ACL 2015 template, PDF and LaTeX sources, merge request link in the report, folder named `surname_surname_surname_surname` in the Milestone 1 order (a wrong name means the submission is not accepted).
+- [x] **Step 1:** Acceptance checklist: contribution table, LLM declaration, ACL 2015 template, PDF and LaTeX sources, merge request link in the report, folder named `surname_surname_surname_surname` in the Milestone 1 order (a wrong name means the submission is not accepted).
 - [x] **Step 2:** Final `make check` and both PDFs rebuilt from a clean `latexmk -C`.
 - [x] **Step 3:** Tick the finished boxes of the [[2026-11-11-phase1-feedback-response|Phase 1 feedback response plan]] and set its status to `superseded by 2026-11-28-phase2-and-core.md`.
 
 (2026-12-06: Step 1 open. The ACL 2015 template, the contribution table and the LLM declaration are in. `grant-TraDA/NLP-2026W` has no Phase 2 folder and no Phase 2 pull request from the team (Phase 1: PRs 7 and 21, folder `Pozorski_Jarosz_Florek_Cwalina`), and the report links only our own repository, not a merge request. Step 2: both PDFs build from a clean `latexmk -C` with no undefined references, and `make check` passes.)
+
+(2026-12-13: submitted on 9 Dec as [grant-TraDA/NLP-2026W pull request 30](https://github.com/grant-TraDA/NLP-2026W/pull/30), folder `Projects/Phase 2/Pozorski_Jarosz_Florek_Cwalina`, with the report and rebuttal PDFs, the LaTeX sources and the code; open, no review yet. The report does not link the pull request: add the link in Phase 3.)
 
 ## Part 2: Core completion
 
@@ -252,6 +254,7 @@ Decides whether the Polish result survives the margin.
 - [ ] **Step 3:** Report aggregates only: agreement rate, median lag, share of mixed earlier-and-later gold, posts per gold fact-check (needed for the cluster bootstrap).
 (2026-12-10, BM25 margin runs, EDEN jobs 2059640-2059641: Polish answerable posts fall from 152 at margin 0 to 14 at 1 day and 9 at 7 days; English from 2,364 to 1,058 and 567. Polish causal S@10 is 0.005 at 1 day and 0.002 at 7 days. Step 4's gate (Polish answerable at least 150) holds only at margin 0.)
 (2026-12-13, e5 and mmlw margin runs, EDEN jobs 2063659-2063662: both behave like BM25. Causal S@10 at 0, 1 and 7 days: e5 Polish 0.093, 0.006, 0.002 and English 0.062, 0.022, 0.010; mmlw Polish 0.093, 0.005, 0.001 and English 0.063, 0.022, 0.010. English answerable queries lose S@10 beyond answerability once same-day fact-checks go: at 1 day, random against causal is 0.530/0.475 for e5 and 0.541/0.472 for mmlw, both significant.)
+(2026-12-13, part of Step 3, dates as in the dataset: posts per gold fact-check are 1.25 on average in Polish (1,367 posts, 1,237 fact-checks, at most 6) and 1.31 in English (22,600 and 21,759, at most 21), which gives 1,084 and 16,630 bootstrap clusters. Mixed earlier-and-later gold: 7 Polish posts (0.5%) and 1,147 English (5.1%). Agreement rate and median lag wait for Step 2.)
 - [ ] **Step 4:** Apply the Project plan answerability gate (Polish answerable at least 150: PL-EN difference-in-differences stays the headline; margin sensitivity is descriptive).
 
 ### Task 5: EDEN setup
@@ -265,10 +268,10 @@ Reference: [[EDEN guide]]. Everything here runs on the login node except the tes
   4. `ssh mini` once with the faculty password (3 failed logins lock the account), then `ssh-copy-id -i ~/.ssh/id_ed25519_mini mini` and `... eden` (EDEN password from the one-time link).
   5. Test: `ssh -o BatchMode=yes eden hostname` prints `eden` with no prompt.
 - [x] **Step 1b:** Before sizing any job, check what the account can use now (read-only, nothing submitted): `sinfo` (partitions and time limits), `sfree` (free CPUs, GPUs, memory), `sinfo -N -o "%N %P %G"` (GPU type per node), `sacctmgr show assoc user=$USER` (accounts and QOS), `sacctmgr show qos` (limits). Resources change, so never copy these numbers into the plan.
-- [ ] **Step 2:** Build the Apptainer image from `apptainer.def` and pre-download the three models into a shared cache (`HF_HOME` under `/home2`). Test: `apptainer exec` imports the package and loads each model offline.
+- [x] **Step 2:** (replaced by a uv environment, see the note) Build the Apptainer image from `apptainer.def` and pre-download the three models into a shared cache (`HF_HOME` under `/home2`). Test: `apptainer exec` imports the package and loads each model offline.
 - [x] **Step 3:** One parametrised sbatch script in `scripts/` (system, language, sample) that binds `data/`, sets `--time`, `--mem`, `--gres=gpu:1` and writes `slurm_logs/%x-%j.log`. Test: a `pol:200` BM25 job gives the same rows as the laptop run.
-- [ ] **Step 4:** Measure a `pol:200` e5 job (`sacct` for time and memory) and size the full requests from it.
-- [ ] **Step 5:** `make check`.
+- [x] **Step 4:** (dropped, see the note) Measure a `pol:200` e5 job (`sacct` for time and memory) and size the full requests from it.
+- [x] **Step 5:** `make check`.
 
 (2026-12-10: data cleared for EDEN and uploaded to `~/data/raw` (mode 700); models cached. Step 2 deviates: apptainer is missing on the login node, so the job runs a `uv sync --extra dense` environment in the clone instead of an image. Step 3: `scripts/eden.sbatch` takes the script and its arguments; `sbatch --test-only` accepts it. Jobs run on partition `short` (A100), since `student` refuses the user. Step 3 test passed: the `pol:200` BM25 job (2059638) gives the same summaries as the laptop run. Step 4 dropped: all runs were submitted at once with guessed limits.)
 
@@ -288,7 +291,7 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 (2026-12-12, Step 1: the mmlw checkpoint is float16, so all mmlw runs so far scored in float16: 19% of Polish queries tie at the top-10 cut-off, broken by corpus order, and English took 14 h. In float32 at most 3 of 1,367 Polish queries change and causal S@10 stays 0.0929. `poc_dense.py` now loads encoders in float32; mmlw is rerun on `pol`, `eng` and `pol+eng`, and Step 1 stays open until those rows are checked.)
 
 (2026-12-13: float32 mmlw rows from EDEN jobs 2063610-2063611. S@10 random/causal: Polish 0.751/0.093, English 0.679/0.063, `pol+eng` 0.655/0.092. Against float16, 4 Polish, 36 English and 1 `pol+eng` query change under random and 0, 2 and 0 under causal. e5 + bge on all 22,600 English queries (job 2063663): 0.669/0.063, answerable-only causal 0.607.)
-- [ ] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
+- [x] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
 
 ### Task 6b: BM25 with causal term statistics
 
@@ -302,7 +305,7 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 - [x] **Step 4:** Run Polish and English in full; check the rows.
 
 (2026-12-10: EDEN job 2059639. Causal S@10 with causal statistics: Polish 0.0914 (0.077-0.109), the same as `bm25`; English 0.0521 (0.049-0.055) against 0.051. Answerable-only causal: Polish 0.822, English 0.498. Polish-English difference in differences -0.041 (-0.073 to -0.010). Future term statistics do not explain the gap.)
-- [ ] **Step 5:** `make check`.
+- [x] **Step 5:** `make check`.
 
 ### Task 7: Cross-lingual causal pool
 
@@ -314,7 +317,7 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 (2026-12-11: EDEN jobs 2061109 and 2061113-2061115; pool 175,474 fact-checks, 153 answerable against 152. Causal S@10 is unchanged (BM25 0.091, e5 0.093, mmlw 0.092, e5 + bge 0.097), while the wider random pool lowers random S@10, mmlw most (0.752 to 0.656). An earlier English debunk rescues one Polish post.)
 
 (2026-12-07, Step 1: `language_slice` takes `fact_check_languages`; `run_languages` reads `pol+eng` as the `pol` query set (1,367 posts with Polish gold) against Polish and English fact-checks, where English gold counts too, so the two runs are paired. Its random and size-matched rows come from the wider pool too. Rows keep language `pol+eng` and the usual pool names instead of a `cross_lingual_causal` label. BM25 check: answerable 152 to 153; causal S@10 0.0914 (0.076-0.108) to 0.0907 (0.075-0.107), pool 9,044 to 175,474; BM25 cannot match across languages, so the dense systems carry RQ3b.)
-- [ ] **Step 3:** `make check`.
+- [x] **Step 3:** `make check`.
 
 ### Task 8: Core analysis
 
@@ -335,7 +338,7 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 (2026-12-10: result rows now carry the S@10 interval and the p-value against the causal pool; `results_table` pools seeds (mean, widest interval, largest p) and applies Holm per answerable flag and margin; `scripts/results_tables.py` prints LaTeX rows. Results files of the old schema are refused and must be regenerated, which includes the EDEN runs of 10 Dec. Checked on a laptop `pol:200` BM25 run: random 0.605 and causal 0.075, as in the Task 6b note.)
 - [ ] **Step 5:** `make check`. Gate: core complete (4 systems x 3 protocols x 2 languages with cluster-bootstrap intervals, plus the cross-lingual pool); if not, all later tasks stop.
 
-(2026-12-13: every cell has its final rows in `data/processed/core/`. Gap in S@10, seed 0, Polish/English: BM25 0.539/0.502, e5 0.661/0.584, mmlw 0.658/0.616, e5 + bge 0.635/0.605; `pol+eng`: 0.471, 0.653, 0.563, 0.604. Answerability is over 99% of each; pool size and composition stay within 0.004. The gate, C11 and C14 stay open for the date audit.)
+(2026-12-13: every cell has its final rows in `data/processed/core/`. Gap in S@10, seed 0, Polish/English: BM25 0.539/0.502, e5 0.661/0.584, mmlw 0.658/0.616, e5 + bge 0.635/0.605; `pol+eng`: 0.471, 0.653, 0.563, 0.604. Answerability is over 99% of each; pool size and composition stay within 0.004. The gate and C14 stay open for the date audit.)
 
 ### Task 9: Failure coding and judge validation
 
