@@ -22,9 +22,11 @@ from temporal_fact_checked_retrieval_eval.stats import (
     cohen_kappa,
     corpus_summary,
     cross_overlap,
+    earlier_top,
     kendall_tau,
     normalise_text,
     ranking_change,
+    same_day_pairs,
     sample_failures,
     sample_pairs,
     text_stats,
@@ -217,3 +219,34 @@ def test_ranking_change_needs_enough_clusters_to_call_a_reversal_significant(
     assert (pair["random_diff"], pair["causal_diff"]) == (0.5, -0.5)
     assert pair["reversed"]
     assert pair["significant"] is significant
+
+
+def test_same_day_pairs_keeps_posts_that_rest_on_a_date_without_a_time() -> None:
+    posted = datetime(2024, 3, 1, 12)
+    checked = {
+        "midnight": datetime(2024, 3, 1),
+        "timed": datetime(2024, 3, 1, 9),
+        "day_before": datetime(2024, 2, 29),
+        "later": datetime(2024, 3, 2),
+    }
+    gold = {
+        "unsure": ("midnight", "later"),
+        "sure": ("midnight", "day_before"),
+        "timed": ("timed",),
+        "unanswerable": ("later",),
+    }
+    corpus = DatedCorpus(
+        posts={p: Post(p, (posted,), "pl") for p in gold},
+        fact_checks={f: FactCheck(f, (t,), "pl") for f, t in checked.items()},
+        pairs=tuple(GoldPair(p, f) for p, ids in gold.items() for f in ids),
+    )
+    assert same_day_pairs(corpus) == [GoldPair("unsure", "midnight")]
+
+
+def test_earlier_top_skips_later_undated_and_unmatched_fact_checks() -> None:
+    corpus = _corpus()  # p1 is posted on 1 March 12:00; f3 is undated, f4 later
+    scores = {"f1": 1.0, "f2": 2.0, "f3": 3.0, "f4": 4.0}
+    ranked = np.array([scores[f] for f in corpus.fact_checks])
+    assert earlier_top(corpus, "p1", ranked, 5) == ["f2", "f1"]
+    assert earlier_top(corpus, "p1", ranked, 1) == ["f2"]
+    assert earlier_top(corpus, "p1", ranked * 0, 5) == []

@@ -5,7 +5,7 @@ domain: experiments
 parent: "[[temporal-fact-checked-retrieval-eval]]"
 status: in progress
 created: 2026-11-28
-updated: 2026-12-12
+updated: 2026-12-13
 tags: [plan, report, experiments, phase2, phase3]
 related:
   - "[[2026-10-27-temporal-retrieval-eval|Project plan]]"
@@ -71,9 +71,9 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C3 | Causal and size-matched runs: BM25, e5, mmlw PL | W3 | C1, C2 | ✓ |
 | C4 | Bootstrap intervals and PL-EN difference-in-differences | W4 | I3, C3 | ✓ |
 | C5 | BM25 leakage control run (T6b.4) | W4 | I8 | ✓ |
-| C6 | Gap decomposition numbers | W4 | I9, C3; rerun after C14 | |
+| C6 | Gap decomposition numbers | W4 | I9, C3; rerun after C14 | ✓ |
 | C7 | Date audit, 200 URLs by hand (T4.2-4.4) | W1, moved to W5 | I11 | |
-| C8 | mmlw EN (T6.1) | W2, moved to W5 | I2; laptop while EDEN is down | |
+| C8 | mmlw EN (T6.1) | W2, moved to W5 | I2; laptop while EDEN is down | ✓ |
 | C9 | Reranker runs: PL full, EN sample (T6.4) | W2, moved to W5 | I7 | ✓ |
 | C10 | Cross-lingual pool, 4 systems (T7.2) | W5 | I12, C8, C9 | ✓ |
 | C11 | Cluster-bootstrap intervals on all rows | W5 | I13, C7 (posts per gold fact-check), C8-C10 | |
@@ -82,8 +82,8 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C14 | Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | C8-C11 | |
 | C15 | Ranking reversal and venue decision (T10.2-10.3) | W6 | I17, C14 | |
 | C16 | Core+: LLM reranking, RQ4 (T12) | 24 Dec-7 Jan | C14, GPU time | |
-| C17 | Optional: e5 and mmlw at margins 1 and 7 days, PL and EN | W5-W6 | I6, GPU time; not part of the gate | |
-| C18 | Optional: e5 + bge on all English queries | W5-W6 | I7, GPU time; not part of the gate | |
+| C17 | Optional: e5 and mmlw at margins 1 and 7 days, PL and EN | W5-W6 | I6, GPU time; not part of the gate | ✓ |
+| C18 | Optional: e5 + bge on all English queries | W5-W6 | I7, GPU time; not part of the gate | ✓ |
 
 ## Part 1: Phase 2 course requirements
 
@@ -247,9 +247,11 @@ Decides whether the Polish result survives the margin.
 - [x] **Step 1:** Script that samples 100 Polish and 100 English gold pairs with a fixed seed and writes their URLs to a gitignored file for manual checking. Test the sampler on the synthetic corpus (fixed seed gives the same sample).
 
 (2026-12-07: `scripts/date_audit.py` writes `data/processed/date_audit.csv` with `sample_pairs` (seed 0), drawing only pairs whose fact-check is dated. Each row lists every fact-check instance as `date|url` (up to 8) and leaves `page_date`, `agrees`, `lag_days` and `note` for Step 2. v2 posts carry a platform tag, not a URL, so only fact-check dates can be checked against live pages.)
+(2026-12-13: 85% of Polish and 25% of English fact-checks are stamped 00:00, a date without a time, so they count as earlier than every post of that day. The earliest gold of 138 of the 152 answerable Polish posts and 1,218 of the 2,364 English ones is such a same-day stamp: at margin 0 their order is unknown. The sheet is now `data/processed/date_audit.xlsx`: tab `same_day` holds the 157 pairs of those 138 Polish posts, tab `sample` the same 200 pairs as before; the columns are `page_date`, `page_time`, `page_status` and `note`, and agreement and lag are computed from them in Step 3.)
 - [ ] **Step 2:** Check the dates by hand against the live pages; record agreement and lag in the gitignored file.
 - [ ] **Step 3:** Report aggregates only: agreement rate, median lag, share of mixed earlier-and-later gold, posts per gold fact-check (needed for the cluster bootstrap).
 (2026-12-10, BM25 margin runs, EDEN jobs 2059640-2059641: Polish answerable posts fall from 152 at margin 0 to 14 at 1 day and 9 at 7 days; English from 2,364 to 1,058 and 567. Polish causal S@10 is 0.005 at 1 day and 0.002 at 7 days. Step 4's gate (Polish answerable at least 150) holds only at margin 0.)
+(2026-12-13, e5 and mmlw margin runs, EDEN jobs 2063659-2063662: both behave like BM25. Causal S@10 at 0, 1 and 7 days: e5 Polish 0.093, 0.006, 0.002 and English 0.062, 0.022, 0.010; mmlw Polish 0.093, 0.005, 0.001 and English 0.063, 0.022, 0.010. English answerable queries lose S@10 beyond answerability once same-day fact-checks go: at 1 day, random against causal is 0.530/0.475 for e5 and 0.541/0.472 for mmlw, both significant.)
 - [ ] **Step 4:** Apply the Project plan answerability gate (Polish answerable at least 150: PL-EN difference-in-differences stays the headline; margin sensitivity is descriptive).
 
 ### Task 5: EDEN setup
@@ -274,7 +276,7 @@ Reference: [[EDEN guide]]. Everything here runs on the login node except the tes
 
 Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 
-- [ ] **Step 1:** mmlw English on EDEN with `poc_dense.py`. Check the rows.
+- [x] **Step 1:** mmlw English on EDEN with `poc_dense.py`. Check the rows.
 - [x] **Step 2:** Test: a reranker `score_fn` that wraps a first-stage `score_fn`, rescores its top 100 with a cross-encoder and leaves the rest below them; use a stub cross-encoder on the synthetic corpus. Run; it fails.
 - [x] **Step 3:** Implement the wrapper with `sentence_transformers.CrossEncoder` (`BAAI/bge-reranker-v2-m3`). Run the test.
 
@@ -284,6 +286,8 @@ Each new system is only a new `score_fn`; the runner and pools stay unchanged.
 (2026-12-11: EDEN job 2061112, Polish in full and `eng:3000`. S@10 random/causal: Polish 0.732/0.097, English 0.665/0.063; answerable-only causal 0.868 (152) and 0.602 (314), against 0.836 and 0.573 for e5 alone on the same queries; neither gain is significant (paired permutation p 0.13 and 0.20, uncorrected). Rows in the gitignored `data/processed/core/e5bge.csv`. Step 1 (mmlw English) completed as job 2062545 after two time-outs at 4 h and 6 h.)
 
 (2026-12-12, Step 1: the mmlw checkpoint is float16, so all mmlw runs so far scored in float16: 19% of Polish queries tie at the top-10 cut-off, broken by corpus order, and English took 14 h. In float32 at most 3 of 1,367 Polish queries change and causal S@10 stays 0.0929. `poc_dense.py` now loads encoders in float32; mmlw is rerun on `pol`, `eng` and `pol+eng`, and Step 1 stays open until those rows are checked.)
+
+(2026-12-13: float32 mmlw rows from EDEN jobs 2063610-2063611. S@10 random/causal: Polish 0.751/0.093, English 0.679/0.063, `pol+eng` 0.655/0.092. Against float16, 4 Polish, 36 English and 1 `pol+eng` query change under random and 0, 2 and 0 under causal. e5 + bge on all 22,600 English queries (job 2063663): 0.669/0.063, answerable-only causal 0.607.)
 - [ ] **Step 5:** `make check`. Gate: 4 systems x 3 pools x 2 languages are in the results file.
 
 ### Task 6b: BM25 with causal term statistics
@@ -331,11 +335,14 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 (2026-12-10: result rows now carry the S@10 interval and the p-value against the causal pool; `results_table` pools seeds (mean, widest interval, largest p) and applies Holm per answerable flag and margin; `scripts/results_tables.py` prints LaTeX rows. Results files of the old schema are refused and must be regenerated, which includes the EDEN runs of 10 Dec. Checked on a laptop `pol:200` BM25 run: random 0.605 and causal 0.075, as in the Task 6b note.)
 - [ ] **Step 5:** `make check`. Gate: core complete (4 systems x 3 protocols x 2 languages with cluster-bootstrap intervals, plus the cross-lingual pool); if not, all later tasks stop.
 
+(2026-12-13: every cell has its final rows in `data/processed/core/`. Gap in S@10, seed 0, Polish/English: BM25 0.539/0.502, e5 0.661/0.584, mmlw 0.658/0.616, e5 + bge 0.635/0.605; `pol+eng`: 0.471, 0.653, 0.563, 0.604. Answerability is over 99% of each; pool size and composition stay within 0.004. The gate, C11 and C14 stay open for the date audit.)
+
 ### Task 9: Failure coding and judge validation
 
 - [x] **Step 1:** Script that samples 50 queries passing under random and failing under causal (fixed seed) into a gitignored annotation sheet; test the sampler on the synthetic corpus.
 
 (2026-12-10: the PoC scripts write per-query hits with `--query-hits` (ids only); `scripts/failure_sheet.py` draws 25 Polish and 25 English failures round-robin over systems (not system families), each post once, into `data/processed/failure_sheet.csv` with texts and empty `code_a`/`code_b`, and never overwrites it. The sampler is tested on hand-built hits rows, not the synthetic corpus. `cohen_kappa` is tested for Step 2; `--kappa` prints kappa and code counts only.)
+(2026-12-13: the sheet is now one workbook per annotator, `data/processed/failures_a.xlsx` and `failures_b.xlsx`, with dates, links and the top 5 earlier BM25 fact-checks in the post's language and in the others (searched in English translation), without gold. Drawn from the final hits; all 50 queries are unanswerable, so `lexical_leakage`, which needs an earlier gold fact-check, cannot occur in this sample. Codes and rules: [[Failure codebook]], a draft to freeze before coding.)
 - [ ] **Step 2:** Two annotators code the sheet with the codebook; compute Cohen's kappa with a tested helper. Errors are reported in aggregate only.
 - [ ] **Step 3:** Judge validation on AMC-16K if it has arrived; otherwise the sibling labels are reported as unvalidated.
 
@@ -345,7 +352,10 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 
 (2026-12-12: `ranking_change` in `stats.py`, printed by `scripts/ranking_reversal.py`. Step 2 waits for the float32 mmlw rows.)
 
-- [ ] **Step 2:** Rank the 4 systems under random and causal; list every pairwise reversal with its significance and whether the best system changes.
+- [x] **Step 2:** Rank the 4 systems under random and causal; list every pairwise reversal with its significance and whether the best system changes.
+
+(2026-12-13: no reversal is significant. Kendall tau-b: Polish 0.18 (-0.55 to 0.55), English 0.67 (0.33 to 1.00), `pol+eng` 0.67 (-0.18 to 0.67). The best system changes in all three, from e5 (Polish, `pol+eng`) or mmlw (English) to e5 + bge, but by at most 0.0044 in the causal pool with Holm-adjusted p of 0.29 or more.)
+
 - [ ] **Step 3:** Apply the Project plan venue rule and record the decision in this plan. `make check`.
 
 ### Task 11: Release check

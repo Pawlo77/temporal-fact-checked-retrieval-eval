@@ -1,51 +1,97 @@
-"""Write a seeded sample of gold pairs to a gitignored sheet for the manual date audit.
+"""Write the workbook for the manual date audit: ``data/processed/date_audit.xlsx``.
 
-Usage: uv run python scripts/date_audit.py [data/raw] [--n 100] [--out CSV]
-Samples ``--n`` gold pairs per language (Polish and English, seed 0) from MultiClaim
-v2 into ``data/processed/date_audit.csv``: ids, the dataset dates of post and
-fact-check, and each dated fact-check instance as ``date|url``. Only pairs with a
-dated fact-check are drawn; sampling is per pair, so a fact-check linked to many
-posts is likelier to appear. Posts carry a platform, not a URL, so only fact-check
-dates can be checked against live pages. The empty columns
-``page_date``, ``agrees``, ``lag_days`` and ``note`` are filled by hand. Prints
-counts only.
+Usage: uv run python scripts/date_audit.py [data/raw] [--n 100] [--out XLSX]
+Tab ``same_day``: the Polish posts that count as answerable only because a gold
+fact-check without a time (stamped 00:00) has the date of the post; the page's
+publication time decides. Tab ``sample``: ``--n`` gold pairs per language (seed 0,
+drawn per pair, so a fact-check linked to many posts is likelier). Posts carry a
+platform, not a URL, so only fact-check dates can be checked. ``url`` is the instance
+with the earliest date. An existing workbook is never overwritten; prints counts only.
 """
 
 import argparse
 import ast
-import csv
+from collections.abc import Iterable
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+from openpyxl import Workbook
 from poc_bm25 import _texts
+from workbook import add_tab, save_new
 
-from temporal_fact_checked_retrieval_eval.dataset import earliest_time
-from temporal_fact_checked_retrieval_eval.dataset.multiclaim import load_multiclaim
-from temporal_fact_checked_retrieval_eval.stats import sample_pairs
-
-COLUMNS = (
-    "language",
-    "post_id",
-    "fact_check_id",
-    "relationship",
-    "post_time",
-    "fact_check_time",
-    "fact_check_urls",
-    "page_date",
-    "agrees",
-    "lag_days",
-    "note",
+from temporal_fact_checked_retrieval_eval.dataset import (
+    DatedCorpus,
+    GoldPair,
+    earliest_time,
 )
+from temporal_fact_checked_retrieval_eval.dataset.multiclaim import load_multiclaim
+from temporal_fact_checked_retrieval_eval.stats import same_day_pairs, sample_pairs
+
+WARSAW = ZoneInfo("Europe/Warsaw")
+HOW_TO = (
+    "Fill only the yellow columns. Do the tab same_day first, then sample.",
+    "Open url and find when the page was first published, not when it was updated.",
+    "page_date: that date as YYYY-MM-DD.",
+    "page_time: the time as the page shows it, HH:MM; empty if none is shown.",
+    "page_status: ok; only update date; no date; dead link.",
+    "note: anything unusual, such as a time zone named on the page.",
+    "dataset_date has no time when the dataset gives none (stamped 00:00).",
+    "The data is restricted: keep this file on your disk, never in an online service.",
+)
+"""Rules for the annotator, on the first tab."""
+WIDTHS = {
+    "language": 9, "post_id": 9, "fact_check_id": 13, "post_time_warsaw": 18,
+    "dataset_date": 18, "url": 85, "page_date": 13, "page_time": 11, "page_status": 18,
+    "note": 35, "other_urls": 60,
+}  # fmt: skip
+TO_FILL = {
+    "page_date": (),
+    "page_time": (),
+    "page_status": ("ok", "only update date", "no date", "dead link"),
+    "note": (),
+}
+
+
+def sheet_rows(
+    corpus: DatedCorpus, pairs: Iterable[GoldPair], instances: dict[str, str]
+) -> list[dict[str, str]]:
+    """One row per pair, with the dated links of its fact-check, earliest first."""
+    rows = []
+    for pair in pairs:
+        dated = sorted(
+            (datetime.fromtimestamp(float(stamp), UTC), url)
+            for stamp, url in ast.literal_eval(instances[pair.fact_check_id])
+            if stamp is not None
+        )
+        posted = earliest_time(corpus.posts[pair.post_id].instances)
+        local = posted.replace(tzinfo=UTC).astimezone(WARSAW) if posted else None
+        date, url = dated[0]
+        rows.append({
+            "language": corpus.posts[pair.post_id].language or "",
+            "post_id": pair.post_id,
+            "fact_check_id": pair.fact_check_id,
+            "post_time_warsaw": f"{local:%Y-%m-%d %H:%M}",
+            "dataset_date": f"{date:%Y-%m-%d}"
+            + ("" if date.time() == time(0) else f" {date:%H:%M} UTC"),
+            "url": url,
+            "other_urls": "\n".join(f"{d:%Y-%m-%d} {u}" for d, u in dated[1:]),
+        })
+    return rows
 
 
 def main() -> None:
-    """Sample each language and write one sheet row per pair."""
+    """Write both tabs and print their sizes."""
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("root", type=Path, nargs="?", default=Path("data/raw"))
     args.add_argument("--n", type=int, default=100)
-    args.add_argument("--out", type=Path, default=Path("data/processed/date_audit.csv"))
+    args.add_argument(
+        "--out", type=Path, default=Path("data/processed/date_audit.xlsx")
+    )
     opts = args.parse_args()
+    if opts.out.exists():
+        args.error(f"{opts.out} exists; move it aside to write a new one")
     folder = opts.root / "multiclaim_v2"
     corpus = load_multiclaim(
         fact_checks_csv=folder / "fact_checks.csv",
@@ -54,36 +100,26 @@ def main() -> None:
     )
     # The loader keeps instance dates only; the URLs are in the raw column.
     instances = _texts(folder / "fact_checks.csv", "fact_check_id", ("instances",))
-    opts.out.parent.mkdir(parents=True, exist_ok=True)
-    with opts.out.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, COLUMNS)
-        writer.writeheader()
-        for language in ("pol", "eng"):
-            sub = corpus.language_slice(language)
-            dated = tuple(
-                p
-                for p in sub.pairs
-                if earliest_time(sub.fact_checks[p.fact_check_id].instances)
-            )
-            sample = sample_pairs(replace(sub, pairs=dated), opts.n, seed=0)
-            for pair in sample:
-                urls = [
-                    f"{datetime.fromtimestamp(float(time), UTC):%Y-%m-%d}|{url}"
-                    for time, url in ast.literal_eval(instances[pair.fact_check_id])
-                    if time is not None
-                ]
-                writer.writerow({
-                    "language": language,
-                    "post_id": pair.post_id,
-                    "fact_check_id": pair.fact_check_id,
-                    "relationship": pair.relationship or "",
-                    "post_time": earliest_time(corpus.posts[pair.post_id].instances),
-                    "fact_check_time": earliest_time(
-                        corpus.fact_checks[pair.fact_check_id].instances
-                    ),
-                    "fact_check_urls": " ".join(urls),
-                })
-            print(f"{language}: {len(sample)} pairs")
+    same_day = same_day_pairs(corpus.language_slice("pol"))
+    sample: list[GoldPair] = []
+    for language in ("pol", "eng"):
+        sub = corpus.language_slice(language)
+        dated = tuple(
+            p
+            for p in sub.pairs
+            if earliest_time(sub.fact_checks[p.fact_check_id].instances)
+        )
+        sample += sample_pairs(replace(sub, pairs=dated), opts.n, seed=0)
+    book = Workbook()
+    add_tab(book, "how_to", [{"How to": line} for line in HOW_TO], {"How to": 95}, {})
+    for title, pairs in (("same_day", same_day), ("sample", sample)):
+        rows = sheet_rows(corpus, pairs, instances)
+        if title == "same_day":
+            rows.sort(key=lambda row: row["url"])  # a page is then opened once
+        add_tab(book, title, rows, WIDTHS, TO_FILL)
+        posts, pages = {r["post_id"] for r in rows}, {r["url"] for r in rows}
+        print(f"{title}: {len(rows)} rows, {len(posts)} posts, {len(pages)} pages")
+    save_new(book, opts.out)
     print(f"written to {opts.out}")
 
 

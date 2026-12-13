@@ -6,7 +6,7 @@ import re
 import unicodedata
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from itertools import combinations
 from statistics import median
 from typing import Any
@@ -165,6 +165,43 @@ def sample_pairs(corpus: DatedCorpus, n: int, *, seed: int) -> list[GoldPair]:
     pairs = sorted(set(corpus.pairs), key=lambda p: (p.post_id, p.fact_check_id))
     rng = random.Random(seed)  # nosec B311 - seeded for a manual audit, not security
     return rng.sample(pairs, min(n, len(pairs)))
+
+
+def same_day_pairs(corpus: DatedCorpus) -> list[GoldPair]:
+    """Gold pairs behind the posts whose only earlier gold is a same-day date.
+
+    A fact-check stamped 00:00 has a date but no time, so it counts as earlier than any
+    post of its day. Posts with another earlier gold fact-check are left out.
+    """
+    earlier: dict[str, list[tuple[GoldPair, bool]]] = {}
+    for pair in corpus.pairs:
+        posted = earliest_time(corpus.posts[pair.post_id].instances)
+        checked = earliest_time(corpus.fact_checks[pair.fact_check_id].instances)
+        if posted and checked and checked < posted:
+            date_only = checked == datetime.combine(posted.date(), time())
+            earlier.setdefault(pair.post_id, []).append((pair, date_only))
+    return [
+        pair
+        for found in earlier.values()
+        if all(date_only for _, date_only in found)
+        for pair, _ in found
+    ]
+
+
+def earlier_top(
+    corpus: DatedCorpus, post_id: str, scores: np.ndarray, k: int
+) -> list[str]:
+    """Ids of the ``k`` best-scored fact-checks dated strictly before the post."""
+    posted = earliest_time(corpus.posts[post_id].instances)
+    ids = list(corpus.fact_checks)
+    top: list[str] = []
+    for i in np.argsort(-scores, kind="stable"):
+        checked = earliest_time(corpus.fact_checks[ids[i]].instances)
+        if len(top) == k or scores[i] <= 0:
+            break
+        if posted and checked and checked < posted:
+            top.append(ids[i])
+    return top
 
 
 def sample_failures(

@@ -65,6 +65,7 @@ build-backend = "uv_build"
 dev = [
   "bandit>=1.9.4",
   "mypy>=1.16.0",
+  "openpyxl>=3.1.5",  # annotation workbooks: dropdowns and links, which CSV lacks
   "prek>=0.4.9",
   "pytest>=8.4.2",
   "pytest-cov>=7.1.0",
