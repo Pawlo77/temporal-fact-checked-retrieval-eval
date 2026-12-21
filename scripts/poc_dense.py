@@ -51,7 +51,7 @@ def main() -> None:
     name, revision, query_prefix, passage_prefix = MODELS[args.model]
     # mmlw ships float16 weights; scores in float16 tie at the top 10 and are slow.
     model = SentenceTransformer(name, revision=revision).float()
-    corpus, fc_texts, post_texts = load_v2(args.root)
+    corpus, fc_texts, post_texts = load_v2(args.root, args.dates)
 
     def encode(texts: list[str]) -> np.ndarray:
         return model.encode(

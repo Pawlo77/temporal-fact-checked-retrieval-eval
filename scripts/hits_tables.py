@@ -1,0 +1,60 @@
+"""Print S@10 under the random and the causal pool from per-query hits, as LaTeX rows.
+
+Usage: uv run python scripts/hits_tables.py [data/raw] --hits HITS [HITS ...]
+For hits rewritten by ``corrected_dates.py``, which have no size-matched pool. One row
+per query set and system: random and causal S@10 on all queries, the share of the gap
+that is answerability, then both scores on answerable queries with their Holm p-value
+(over the systems of one query set). Intervals are 95% cluster-bootstrap intervals.
+"""
+
+import argparse
+from pathlib import Path
+
+from gold_timing import read_hits
+from poc_bm25 import load_v2
+
+from temporal_fact_checked_retrieval_eval.poc import (
+    gap_decomposition,
+    gold_clusters,
+    holm,
+    summarise,
+)
+
+
+def main() -> None:
+    """Print one block of rows per query set."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path, nargs="?", default=Path("data/raw"))
+    parser.add_argument("--hits", type=Path, nargs="+", required=True)
+    args = parser.parse_args()
+    corpus, _, _ = load_v2(args.root)
+    for query_set, systems in read_hits(args.hits).items():
+        languages = query_set.partition(":")[0].split("+")
+        sub = corpus.language_slice(languages[0], languages)
+        lines, p_values = [], []
+        for system, hits in systems.items():
+            # No size-matched pool: a stand-in that only the unread parts use.
+            rows = [r | {"size_matched": r["causal"]} for r in hits]
+            clusters = gold_clusters(sub, [r["post_id"] for r in rows])
+            out = summarise(rows, clusters=clusters)
+            parts = gap_decomposition(rows, clusters=clusters)
+            cells = [
+                f"{out[pool][group]['s10']:.3f} [{{:.3f}}, {{:.3f}}]".format(
+                    *out[pool][group]["s10_ci"]
+                )
+                for group in ("all", "answerable")
+                for pool in ("random", "causal")
+            ]
+            share = parts["answerability"]["estimate"] / parts["gap"]["estimate"]
+            cells.insert(2, f"{parts['gap']['estimate']:.3f} ({share:.1%})")
+            lines.append(f"{system} & " + " & ".join(cells))
+            p_values.append(out["tests"]["answerable"]["random_vs_causal"])
+        print(
+            f"% {query_set}: {out['n']:,} queries, {out['n_answerable']:,} answerable"
+        )
+        for line, p in zip(lines, holm(p_values), strict=True):
+            print(f"{line} & {p:.4f} \\\\")
+
+
+if __name__ == "__main__":
+    main()

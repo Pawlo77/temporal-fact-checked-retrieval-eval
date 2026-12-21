@@ -7,6 +7,7 @@ set is the dated posts with a gold fact-check, scored under the random,
 size-matched and causal pools. Reports wall time and peak memory too. Post text
 is read locally and never printed. ``--results`` appends one row per pool and seed.
 ``--margin-days`` keeps only fact-checks dated more than that many days before the post.
+``--dates`` corrects the fact-check dates (``scripts/corrected_dates.py``).
 ``--causal-stats`` takes term statistics from each post's causal pool only.
 """
 
@@ -15,6 +16,7 @@ import csv
 import json
 import sys
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from pathlib import Path
 
 from temporal_fact_checked_retrieval_eval.dataset import DatedCorpus
@@ -41,14 +43,26 @@ def _texts(
         }
 
 
-def load_v2(root: Path) -> tuple[DatedCorpus, dict[str, str], dict[str, str]]:
-    """Return the MultiClaim v2 corpus with its fact-check and post texts."""
+def load_v2(
+    root: Path, dates: Path | None = None
+) -> tuple[DatedCorpus, dict[str, str], dict[str, str]]:
+    """Return the MultiClaim v2 corpus with its fact-check and post texts.
+
+    ``dates`` is the CSV of ``scripts/corrected_dates.py``; without it the corpus keeps
+    the dates of the dataset.
+    """
     folder = root / "multiclaim_v2"
     corpus = load_multiclaim(
         fact_checks_csv=folder / "fact_checks.csv",
         posts_csv=folder / "posts.csv",
         mapping_csv=folder / "fact_check_post_mapping.csv",
     )
+    if dates:
+        with dates.open(newline="", encoding="utf-8") as handle:
+            corpus = corpus.with_page_times({
+                r["fact_check_id"]: datetime.fromisoformat(r["time"])
+                for r in csv.DictReader(handle)
+            })
     fc_texts = _texts(folder / "fact_checks.csv", "fact_check_id", ("claim", "title"))
     return corpus, fc_texts, _texts(folder / "posts.csv", "post_id", ("post_body",))
 
@@ -65,6 +79,9 @@ def parser(
         "--margin-days", type=int, default=0, help="causal pool margin in days"
     )
     args.add_argument(
+        "--dates", type=Path, help="CSV of page times, see corrected_dates.py"
+    )
+    args.add_argument(
         "--query-hits", type=Path, help="CSV to append per-query hits to (ids only)"
     )
     return args
@@ -79,7 +96,7 @@ def main() -> None:
         help="term statistics from each post's causal pool only (system bm25_causal)",
     )
     args = parser(__doc__, parents=[causal_arg]).parse_args()
-    corpus, fc_texts, post_texts = load_v2(args.root)
+    corpus, fc_texts, post_texts = load_v2(args.root, args.dates)
     out = run_languages(
         corpus,
         args.languages,

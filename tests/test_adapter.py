@@ -1,6 +1,12 @@
 """Tests for the dated-corpus adapter."""
 
-from temporal_fact_checked_retrieval_eval.dataset import earliest_time
+from datetime import datetime
+
+from temporal_fact_checked_retrieval_eval.dataset import (
+    DatedCorpus,
+    FactCheck,
+    earliest_time,
+)
 from temporal_fact_checked_retrieval_eval.dataset.synthetic import make_synthetic_corpus
 from temporal_fact_checked_retrieval_eval.protocols import build_causal_pool
 
@@ -42,3 +48,20 @@ def test_cross_lingual_slice_pools_earlier_fact_checks_of_both_languages() -> No
         assert pool == earlier
         english_in_pools |= any(corpus.fact_checks[f].language == "en" for f in pool)
     assert english_in_pools
+
+
+def test_page_times_replace_dates_and_a_bare_date_moves_to_the_end_of_its_day() -> None:
+    day = datetime(2021, 1, 20)
+    dates = {"read": day, "bare": day, "timed": day.replace(hour=9)}
+    corpus = DatedCorpus(
+        posts={},
+        fact_checks={k: FactCheck(k, (d,)) for k, d in dates.items()},
+        pairs=(),
+    )
+    page = datetime(2021, 2, 2, 16, 26)
+    out = corpus.with_page_times({"read": page}).fact_checks
+    assert {k: f.instances for k, f in out.items()} == {
+        "read": (page,),
+        "bare": (datetime(2021, 1, 20, 23, 59, 59),),
+        "timed": (day.replace(hour=9),),
+    }

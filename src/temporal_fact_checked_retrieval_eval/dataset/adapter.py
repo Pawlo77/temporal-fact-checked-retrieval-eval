@@ -6,9 +6,10 @@ a new corpus is added by writing a loader, never by changing the protocols.
 """
 
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import datetime, time, timedelta
 
-from .domain import FactCheck, GoldPair, Post
+from .domain import FactCheck, GoldPair, Post, earliest_time
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,3 +37,17 @@ class DatedCorpus:
             p for p in self.pairs if p.post_id in posts and p.fact_check_id in fcs
         )
         return DatedCorpus(posts=posts, fact_checks=fcs, pairs=pairs)
+
+    def with_page_times(self, times: Mapping[str, datetime]) -> "DatedCorpus":
+        """Date the fact-checks by ``times`` from their pages, where known.
+
+        Elsewhere a stamp of 00:00, a date without a time, moves to the end of its day,
+        so such a fact-check no longer counts as earlier than the posts of that day.
+        """
+        fcs = {}
+        for key, fact_check in self.fact_checks.items():
+            when = times.get(key) or earliest_time(fact_check.instances)
+            if when and key not in times and when.time() == time():
+                when += timedelta(days=1, seconds=-1)
+            fcs[key] = replace(fact_check, instances=(when,) if when else ())
+        return replace(self, fact_checks=fcs)

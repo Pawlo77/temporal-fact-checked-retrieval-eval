@@ -1,11 +1,12 @@
 """Write the workbook for the manual date audit: ``data/processed/date_audit.xlsx``.
 
 Usage: uv run python scripts/date_audit.py [data/raw] [--n 100] [--out XLSX]
-Tab ``same_day``: the Polish posts that count as answerable only because a gold
-fact-check without a time (stamped 00:00) has the date of the post; the page's
-publication time decides. Tab ``sample``: ``--n`` gold pairs per language (seed 0,
-drawn per pair, so a fact-check linked to many posts is likelier). Posts carry a
-platform, not a URL, so only fact-check dates can be checked. ``url`` is the instance
+[--same-day LANGUAGE]
+Tab ``same_day``: the posts of one language (default Polish) that count as answerable
+only because a gold fact-check without a time (stamped 00:00) has the date of the post;
+the page's publication time decides. Tab ``sample``: ``--n`` gold pairs per language
+(seed 0, drawn per pair, so a fact-check linked to many posts is likelier). Posts carry
+a platform, not a URL, so only fact-check dates can be checked. ``url`` is the instance
 with the earliest date. An existing workbook is never overwritten; prints counts only.
 """
 
@@ -39,6 +40,7 @@ HOW_TO = (
     "note: anything unusual, such as a time zone named on the page.",
     "dataset_date has no time when the dataset gives none (stamped 00:00).",
     "The data is restricted: keep this file on your disk, never in an online service.",
+    "Fill it by hand: no LLM, chatbot or other AI tool may fill in or check a cell.",
 )
 """Rules for the annotator, on the first tab."""
 WIDTHS = {
@@ -86,6 +88,7 @@ def main() -> None:
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("root", type=Path, nargs="?", default=Path("data/raw"))
     args.add_argument("--n", type=int, default=100)
+    args.add_argument("--same-day", metavar="LANGUAGE", default="pol")
     args.add_argument(
         "--out", type=Path, default=Path("data/processed/date_audit.xlsx")
     )
@@ -100,7 +103,7 @@ def main() -> None:
     )
     # The loader keeps instance dates only; the URLs are in the raw column.
     instances = _texts(folder / "fact_checks.csv", "fact_check_id", ("instances",))
-    same_day = same_day_pairs(corpus.language_slice("pol"))
+    same_day = same_day_pairs(corpus.language_slice(opts.same_day))
     sample: list[GoldPair] = []
     for language in ("pol", "eng"):
         sub = corpus.language_slice(language)
