@@ -33,3 +33,4 @@ Ask the questions in this order and stop at the first yes. One code per query.
 4. The two `earlier_` columns hold the top 5 BM25 matches without the gold fact-checks, so they can miss one: `missing_label` and `cross_lingual_only` are lower bounds. Judge only what the sheet and its links show; do not search the web.
 5. If a page is dead, use the dataset date and write "dead link" in `note`.
 6. If two codes seem equal, take the earlier one in the table and say why in `note`.
+7. Code by hand: no LLM, chatbot or other AI tool may fill in, suggest or check a code.

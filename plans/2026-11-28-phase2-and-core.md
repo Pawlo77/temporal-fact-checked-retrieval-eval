@@ -78,7 +78,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C10 | Cross-lingual pool, 4 systems (T7.2) | W5 | I12, C8, C9 | ✓ |
 | C11 | Cluster-bootstrap intervals on all rows | W5 | I13, C7 (posts per gold fact-check), C8-C10 | ✓ |
 | C12 | 50 failure annotations and kappa (T9.2) | W5 | I14, C3 | |
-| C13 | Judge validation on AMC-16K (T9.3) | W5 | AMC-16K access | |
+| C13 | ~~Judge validation on AMC-16K (T9.3)~~ dropped 2026-12-15: all labels by hand | W5 | none | n/a |
 | C14 | Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | C8-C11 | |
 | C15 | Ranking reversal and venue decision (T10.2-10.3) | W6 | I17, C14 | |
 | C16 | Core+: LLM reranking, RQ4 (T12) | 24 Dec-7 Jan | C14, GPU time | |
@@ -255,7 +255,9 @@ Decides whether the Polish result survives the margin.
 (2026-12-10, BM25 margin runs, EDEN jobs 2059640-2059641: Polish answerable posts fall from 152 at margin 0 to 14 at 1 day and 9 at 7 days; English from 2,364 to 1,058 and 567. Polish causal S@10 is 0.005 at 1 day and 0.002 at 7 days. Step 4's gate (Polish answerable at least 150) holds only at margin 0.)
 (2026-12-13, e5 and mmlw margin runs, EDEN jobs 2063659-2063662: both behave like BM25. Causal S@10 at 0, 1 and 7 days: e5 Polish 0.093, 0.006, 0.002 and English 0.062, 0.022, 0.010; mmlw Polish 0.093, 0.005, 0.001 and English 0.063, 0.022, 0.010. English answerable queries lose S@10 beyond answerability once same-day fact-checks go: at 1 day, random against causal is 0.530/0.475 for e5 and 0.541/0.472 for mmlw, both significant.)
 (2026-12-13, part of Step 3, dates as in the dataset: posts per gold fact-check are 1.25 on average in Polish (1,367 posts, 1,237 fact-checks, at most 6) and 1.31 in English (22,600 and 21,759, at most 21), which gives 1,084 and 16,630 bootstrap clusters. Mixed earlier-and-later gold: 7 Polish posts (0.5%) and 1,147 English (5.1%). Agreement rate and median lag wait for Step 2.)
+(2026-12-21: dates read from the fact-check pages by `scripts/page_dates.py`, no LLM. The dataset often stores the day of the claim. `scripts/corrected_dates.py` dates 2,001 of the 2,411 gold fact-checks listed before their post; answerable posts fall from 152 to 10 in Polish and from 2,364 to 770 in English, with 129 more English posts undecided. In tab `sample`, 104 of 200 pages were readable and 87 agree with the dataset day; the other 96 need a person.)
 - [ ] **Step 4:** Apply the Project plan answerability gate (Polish answerable at least 150: PL-EN difference-in-differences stays the headline; margin sensitivity is descriptive).
+(2026-12-21: the gate fails, 10 Polish answerable posts instead of 150. The Polish-English difference is no longer the headline.)
 
 ### Task 5: EDEN setup
 
@@ -339,6 +341,7 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 - [ ] **Step 5:** `make check`. Gate: core complete (4 systems x 3 protocols x 2 languages with cluster-bootstrap intervals, plus the cross-lingual pool); if not, all later tasks stop.
 
 (2026-12-13: every cell has its final rows in `data/processed/core/`. Gap in S@10, seed 0, Polish/English: BM25 0.539/0.502, e5 0.661/0.584, mmlw 0.658/0.616, e5 + bge 0.635/0.605; `pol+eng`: 0.471, 0.653, 0.563, 0.604. Answerability is over 99% of each; pool size and composition stay within 0.004. The gate and C14 stay open for the date audit.)
+(2026-12-21: recomputed with page dates into `data/processed/core/corrected/`; BM25 rerun in full, the other systems from saved hits. Causal S@10 is 0.002-0.003 in Polish and 0.012-0.016 in English; on 770 answerable English posts it is 0.07 to 0.11 below the random pool. The dense systems still need a rerun with `--dates` on EDEN; for BM25 the saved hits overstate that score by 0.03.)
 
 ### Task 9: Failure coding and judge validation
 
@@ -347,7 +350,9 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 (2026-12-10: the PoC scripts write per-query hits with `--query-hits` (ids only); `scripts/failure_sheet.py` draws 25 Polish and 25 English failures round-robin over systems (not system families), each post once, into `data/processed/failure_sheet.csv` with texts and empty `code_a`/`code_b`, and never overwrites it. The sampler is tested on hand-built hits rows, not the synthetic corpus. `cohen_kappa` is tested for Step 2; `--kappa` prints kappa and code counts only.)
 (2026-12-13: the sheet is now one workbook per annotator, `data/processed/failures_a.xlsx` and `failures_b.xlsx`, with dates, links and the top 5 earlier BM25 fact-checks in the post's language and in the others (searched in English translation), without gold. Drawn from the final hits; all 50 queries are unanswerable, so `lexical_leakage`, which needs an earlier gold fact-check, cannot occur in this sample. Codes and rules: [[Failure codebook]], a draft to freeze before coding.)
 - [ ] **Step 2:** Two annotators code the sheet with the codebook; compute Cohen's kappa with a tested helper. Errors are reported in aggregate only.
-- [ ] **Step 3:** Judge validation on AMC-16K if it has arrived; otherwise the sibling labels are reported as unvalidated.
+- ~~**Step 3:** Judge validation on AMC-16K if it has arrived; otherwise the sibling labels are reported as unvalidated.~~
+
+(2026-12-15: dropped. The team fills every annotation by hand, failure codes and date audit alike; no LLM labels, judges or pre-annotation anywhere, so AMC-16K is not needed.)
 
 ### Task 10: Ranking reversal and venue decision
 
