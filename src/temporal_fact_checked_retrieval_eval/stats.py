@@ -254,7 +254,7 @@ def earlier_top(
 def sample_failures(
     hits: Sequence[Mapping[str, str]], language: str, n: int, *, seed: int
 ) -> list[tuple[str, str]]:
-    """Up to ``n`` newly failing queries of ``language``: random hit, causal miss.
+    """Up to ``n`` answerable queries of ``language`` with a random hit, causal miss.
 
     Draws round-robin over the systems (not system families), so each gets an even
     share, and takes a post at most once; repeated hits rows count once. ``hits``
@@ -268,6 +268,7 @@ def sample_failures(
         (h["system"], h["post_id"])
         for h in hits
         if h["query_set"].partition(":")[0] == language
+        and h["answerable"] == "1"
         and h["random"] == "1"
         and h["causal"] == "0"
     })

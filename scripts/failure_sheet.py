@@ -1,11 +1,12 @@
 """Write the failure-coding workbooks from per-query hits, or report Cohen's kappa.
 
-Usage: uv run python scripts/failure_sheet.py [data/raw] --hits HITS [HITS ...]
+Usage: uv run python scripts/failure_sheet.py [data/raw] --dates CSV --hits HITS [...]
        uv run python scripts/failure_sheet.py --kappa
-Draws 25 Polish and 25 English queries hit under the random pool and missed under the
-causal pool (seed 0), spread over the systems of the ``--query-hits`` files, into
-``data/processed/failures_a.xlsx`` and ``failures_b.xlsx``, one per annotator, with
-texts, dates and the top BM25 fact-checks dated before the post. The codes come from
+Draws 50 answerable queries hit under the random pool and missed under the causal pool
+(seed 0), spread over the systems of the ``--query-hits`` files: up to 25 Polish, the
+rest English. Writes ``failures_a.xlsx`` and ``failures_b.xlsx`` to ``--out``, one per
+annotator, with texts, dates (``--dates``: the CSV of ``corrected_dates.py``), the gold
+fact-checks and the top BM25 matches dated before the post. The codes come from
 ``knowledge/handbook/Failure codebook.md``. An existing workbook is never overwritten.
 ``--kappa`` prints kappa and code counts only, never text.
 """
@@ -14,7 +15,6 @@ import argparse
 import ast
 import csv
 from collections import Counter
-from dataclasses import replace
 from pathlib import Path
 from textwrap import shorten
 
@@ -22,8 +22,9 @@ from openpyxl import Workbook
 from poc_bm25 import _texts, load_v2
 from workbook import add_tab, read_tab, save_new
 
-from temporal_fact_checked_retrieval_eval.dataset import earliest_time
+from temporal_fact_checked_retrieval_eval.dataset import GoldPair, earliest_time
 from temporal_fact_checked_retrieval_eval.poc import bm25_score_fn
+from temporal_fact_checked_retrieval_eval.protocols import answerable
 from temporal_fact_checked_retrieval_eval.stats import (
     cohen_kappa,
     earlier_top,
@@ -33,13 +34,14 @@ from temporal_fact_checked_retrieval_eval.stats import (
 CODEBOOK = Path("knowledge/handbook/Failure codebook.md")
 ANNOTATORS = ("a", "b")
 CANDIDATES = 5
-"""Earlier fact-checks shown per query, for the post's language and for the others."""
+"""Earlier fact-checks shown per query beside the gold ones."""
 SHOWN = 220
 """Characters of a candidate or of the image text shown, to keep the rows readable."""
 WIDTHS = {
-    "language": 9, "post_id": 9, "code": 19, "note": 28, "post_time_utc": 17,
-    "post_text": 70, "post_text_en": 55, "image_text": 35, "gold": 55, "url": 40,
-    "earlier_same_language": 80, "earlier_other_languages": 80,
+    "language": 9, "system": 9, "post_id": 9, "code": 19, "note": 28,
+    "post_time_utc": 17, "post_text": 70, "post_text_en": 55, "image_text": 35,
+    "missed_gold": 55, "bm25_rank": 11, "url": 40, "later_gold": 55,
+    "other_earlier": 80,
 }  # fmt: skip
 
 
@@ -54,81 +56,66 @@ def codes() -> list[dict[str, str]]:
     return [dict(zip(header, row, strict=True)) for row in rows]
 
 
-def failure_rows(root: Path, hits_files: list[Path], n: int) -> list[dict[str, str]]:
-    """Sample ``n`` failures per language and return their workbook rows."""
+def failure_rows(
+    root: Path, dates: Path, hits_files: list[Path], n: int
+) -> list[dict[str, str]]:
+    """Sample ``n`` failures, at most half of them Polish, as workbook rows."""
     hits: list[dict[str, str]] = []
     for path in hits_files:
         with path.open(newline="", encoding="utf-8") as handle:
             hits += csv.DictReader(handle)
-    corpus, fc_texts, post_texts = load_v2(root)
+    with dates.open(newline="", encoding="utf-8") as handle:
+        page_dated = {r["fact_check_id"] for r in csv.DictReader(handle)}
+    corpus, fc_texts, post_texts = load_v2(root, dates)
     folder = root / "multiclaim_v2"
-    fc_en = _texts(
-        folder / "fact_checks.csv", "fact_check_id", ("claim_en", "title_en")
-    )
     posts_en = _texts(folder / "posts.csv", "post_id", ("post_body_en",))
     ocr = _texts(folder / "posts.csv", "post_id", ("ocr",))
     instances = _texts(folder / "fact_checks.csv", "fact_check_id", ("instances",))
-    gold: dict[str, list[str]] = {}
-    for pair in corpus.pairs:
-        gold.setdefault(pair.post_id, []).append(pair.fact_check_id)
 
     def link(fact_check_id: str) -> str:
         links = ast.literal_eval(instances[fact_check_id])
         return str(min(links, key=lambda dated: dated[0] or float("inf"))[1])
 
     def show(fact_check_id: str, text: str) -> str:
-        fact_check = corpus.fact_checks[fact_check_id]
-        dated = earliest_time(fact_check.instances)
-        stamp = f"{dated:%Y-%m-%d %H:%M}" if dated else "no date"
-        return f"[{stamp} UTC {fact_check.language}] {text}\n{link(fact_check_id)}"
+        dated = earliest_time(corpus.fact_checks[fact_check_id].instances)
+        stamp = f"{dated:%Y-%m-%d %H:%M} UTC" if dated else "no date"
+        source = "page" if fact_check_id in page_dated else "dataset"
+        return f"[{stamp}, {source}] {text}\n{link(fact_check_id)}"
 
-    rows = []
-    for language in ("pol", "eng"):
-        same = corpus.language_slice(language)
-        other = replace(
-            corpus,
-            fact_checks={
-                k: f for k, f in corpus.fact_checks.items() if f.language != language
-            },
-        )
-        # Other languages are searched and shown in the dataset's English translation.
-        searches = {
-            "earlier_same_language": (
-                same,
-                bm25_score_fn(same, fc_texts, post_texts),
-                fc_texts,
-            ),
-            "earlier_other_languages": (
-                other,
-                bm25_score_fn(other, fc_en, posts_en),
-                fc_en,
-            ),
-        }
-        sample = sample_failures(hits, language, n, seed=0)
-        for _, post_id in sample:
-            posted = earliest_time(corpus.posts[post_id].instances)
-            row = {
+    rows: list[dict[str, str]] = []
+    for language, size in (("pol", n // 2), ("eng", n)):
+        pool = corpus.language_slice(language)
+        score = bm25_score_fn(pool, fc_texts, post_texts)
+        sample = sample_failures(hits, language, size - len(rows), seed=0)
+        for system, post_id in sample:
+            posted = earliest_time(pool.posts[post_id].instances)
+            gold = [p.fact_check_id for p in pool.pairs if p.post_id == post_id]
+            ranked = earlier_top(pool, post_id, score(post_id), len(pool.fact_checks))
+            ranks = {f: str(i) for i, f in enumerate(ranked, start=1) if f in gold}
+            earlier = [f for f in gold if answerable(pool, GoldPair(post_id, f))]
+            if not earlier:
+                msg = f"post {post_id} has no earlier gold: hits made with other dates"
+                raise ValueError(msg)
+            candidates = [f for f in ranked if f not in gold][:CANDIDATES]
+            image = " ".join(part[0] for part in ast.literal_eval(ocr[post_id] or "[]"))
+            rows.append({
                 "language": language,
+                "system": system,
                 "post_id": post_id,
                 "post_time_utc": f"{posted:%Y-%m-%d %H:%M}",
                 "post_text": post_texts[post_id],
                 "post_text_en": "" if language == "eng" else posts_en[post_id],
-                "image_text": shorten(
-                    " ".join(
-                        part[0] for part in ast.literal_eval(ocr[post_id] or "[]")
-                    ),
-                    SHOWN,
+                "image_text": shorten(image, SHOWN),
+                "missed_gold": "\n".join(show(f, fc_texts[f]) for f in earlier),
+                "bm25_rank": ", ".join(ranks.get(f, "no match") for f in earlier),
+                "url": link(earlier[0]),
+                "later_gold": "\n".join(
+                    show(f, fc_texts[f]) for f in gold if f not in earlier
                 ),
-                "gold": "\n".join(show(f, fc_texts[f]) for f in gold[post_id]),
-                "url": link(gold[post_id][0]),
-            }
-            for name, (pool, score, texts) in searches.items():
-                # The post's own gold has its column, so it is no candidate here.
-                k = CANDIDATES + len(gold[post_id])
-                top = earlier_top(pool, post_id, score(post_id), k)
-                top = [f for f in top if f not in gold[post_id]][:CANDIDATES]
-                row[name] = "\n".join(show(f, shorten(texts[f], SHOWN)) for f in top)
-            rows.append(row)
+                "other_earlier": "\n".join(
+                    show(f, shorten(fc_texts[f], SHOWN)) for f in candidates
+                ),
+            })
         print(f"{language}: {len(sample)} queries")
     return rows
 
@@ -165,7 +152,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, nargs="?", default=Path("data/raw"))
     parser.add_argument("--hits", type=Path, nargs="+", default=[])
-    parser.add_argument("--n", type=int, default=25, help="queries per language")
+    parser.add_argument("--dates", type=Path)
+    parser.add_argument("--n", type=int, default=50, help="queries in all")
     parser.add_argument("--kappa", action="store_true")
     parser.add_argument("--out", type=Path, default=Path("data/processed"))
     args = parser.parse_args()
@@ -173,16 +161,16 @@ def main() -> None:
     if args.kappa:
         report_kappa(paths)
         return
-    if not args.hits:
-        parser.error("give --hits or --kappa")
+    if not (args.hits and args.dates):
+        parser.error("give --hits and --dates, or --kappa")
     for path in paths:
         if path.exists():
             parser.error(f"{path} exists; move it aside to draw a new sample")
-    rows = failure_rows(args.root, args.hits, args.n)
+    rows = failure_rows(args.root, args.dates, args.hits, args.n)
     for path in paths:
         book = Workbook()
         choices = {"code": [row["Code"] for row in codes()], "note": ()}
-        add_tab(book, "failures", rows, WIDTHS, choices, freeze="E2")
+        add_tab(book, "failures", rows, WIDTHS, choices, freeze="F2")
         add_tab(book, "codes", codes(), {"Order": 8, "Code": 20, "Question": 110}, {})
         save_new(book, path)
         print(f"written to {path}")

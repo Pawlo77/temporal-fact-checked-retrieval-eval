@@ -169,13 +169,13 @@ def test_sample_failures_spreads_over_systems_and_takes_each_post_once(
 ) -> None:
     def rows(*hits: tuple[str, float, float]) -> list[dict[str, Any]]:
         return [
-            {"post_id": p, "answerable": False}
+            {"post_id": p, "answerable": p != "u"}
             | {"random": r, "size_matched": r / 2, "causal": c}
             for p, r, c in hits
         ]
 
     path = tmp_path / "hits.csv"
-    failing = [("a", 1.0, 0.0), ("b", 1.0, 0.0), ("c", 1.0, 0.0)]
+    failing = [("a", 1.0, 0.0), ("b", 1.0, 0.0), ("c", 1.0, 0.0), ("u", 1.0, 0.0)]
     append_query_hits(rows(*failing), path, system="bm25", query_set="pol")
     append_query_hits(
         rows(("a", 1.0, 0.0), ("d", 1.0, 0.0), ("e", 1.0, 1.0)),
@@ -186,12 +186,12 @@ def test_sample_failures_spreads_over_systems_and_takes_each_post_once(
     append_query_hits(rows(("x", 1.0, 0.0)), path, system="e5", query_set="pol+eng")
     with path.open(newline="", encoding="utf-8") as handle:
         hits = list(csv.DictReader(handle))
-    assert [hits[5][k] for k in ("random", "size_matched", "causal")] == ["1", "1", "1"]
+    assert [hits[6][k] for k in ("random", "size_matched", "causal")] == ["1", "1", "1"]
     picked = sample_failures(hits, "pol", 2, seed=0)
     assert [system for system, _ in picked] == ["bm25", "e5"]
     assert picked == sample_failures(hits, "pol", 2, seed=0)
     every = [post for _, post in sample_failures(hits, "pol", 10, seed=0)]
-    assert sorted(every) == ["a", "b", "c", "d"]  # "a" fails twice, drawn once
+    assert sorted(every) == ["a", "b", "c", "d"]  # "a" once; "u" is unanswerable
 
 
 def test_cohen_kappa_matches_a_hand_computed_answer() -> None:
