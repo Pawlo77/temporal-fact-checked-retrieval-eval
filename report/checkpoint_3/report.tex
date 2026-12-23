@@ -122,7 +122,7 @@ A search on 11~Nov 2026 (OpenAlex, arXiv and forward citations of ten seed paper
 \paragraph{Retrieval bias, claim matching and dated collections.}
 \newcite{vykopal2026investigating} show that dense retrievers return some fact-checks far more often than their gold share, so a language penalty may reflect retrieval bias; we therefore report within-language changes only.
 \newcite{kazemi2021claim} frame claim matching beyond English and rerank BM25 candidates with a distilled multilingual encoder.
-\newcite{sogaard2021random} show that random splits overestimate performance on later data, the premise of our time-respecting split.
+\newcite{sogaard2021random} show that random splits overestimate performance on newly collected data: on one probing task the error reduction of BERT falls from 0.808 on random splits to 0.450 on new samples. This is the premise of our time-respecting split.
 \newcite{alkhalifa2023overview} evaluate retrieval on dated collection snapshots, a coarser precedent for a time-respecting index.
 
 \paragraph{Table metrics.}
@@ -131,13 +131,14 @@ Let $G(q)$ be the gold items for query~$q$ and $r_q$ the rank of the first gold 
 \emph{MRR@10} clips reciprocal rank at~10.
 \emph{MAP@k} averages, over queries, precision at each relevant hit within the top~$k$ (plain MAP uses the full list).
 \emph{P@k} / \emph{R@k}: fraction of the top~$k$ that are relevant / fraction of all gold recovered in the top~$k$.
-\emph{Macro-F1}: unweighted mean of per-class F1 (classification, not ranking).
+\emph{Accuracy}: share of correct decisions; \emph{F1}: harmonic mean of precision and recall on the positive class; \emph{macro-F1}: unweighted mean of per-class F1 (all three score classification, not ranking).
 \emph{NDCG} (normalised discounted cumulative gain): gain discounted by rank and normalised by the ideal ranking.
+\emph{Error reduction}: the share of a random baseline's errors that the system removes, $(p_s-p_b)/(1-p_b)$ for system score $p_s$ and baseline score $p_b$~\cite{sogaard2021random}.
 \emph{Leak rate}: share of claims whose later fact-check evidence already appears in search snippets~\cite{glockner2022missing}.
 
 \begin{table*}[!t]
 \centering
-\caption{Published numbers. All values on a 0--1 scale; each names the dataset and the split or evaluation condition of the source paper. Metrics as above; our own results are in Tables~\ref{tab:main}--\ref{tab:margins}.}
+\caption{Published numbers. All values on a 0--1 scale; each names the dataset and the split or evaluation condition of the source paper. Metrics as above; $^\dagger$ marks metrics that do not score a ranking. Our own results are in Tables~\ref{tab:main}--\ref{tab:margins}.}
 \label{tab:sota}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -158,19 +159,21 @@ Work & Metric & Value & Dataset / split or condition \\
 \cite{devadiga2025tifin} & S@10 & 0.938 & SemEval-2025 Task~7 / monolingual test (TIFIN) \\
 \cite{devadiga2025tifin} & S@10 & 0.886 & same / Polish test (TIFIN) \\
 \cite{ramponi2025multilingual} & MRR@10 & 0.804 & MultiClaim v2 curated / test partition of the 80-10-10 split; LLM rerank \\
-\cite{vykopal2025large} & Macro-F1 & 0.825 & AMC-16K / monolingual half, no split; Mistral Large few-shot \\
+\cite{vykopal2025large} & macro-F1$^\dagger$ & 0.825 & AMC-16K / monolingual half, no split; Mistral Large few-shot \\
 \cite{shaar2022role} & MAP & 0.602 & PolitiFact debates / sentence-level random split \\
 \cite{shaar2022role} & MAP & 0.429 & same / debate-level chronological split \\
 \cite{ounis2011overview} & P@30 & 0.455 & TREC 2011 Microblog / 49 judged topics, no split; compulsory no-future run \\
 \cite{liska2022streamingqa} & R@20 & 0.57 / 0.43 & StreamingQA / 2020 recent generated questions; dated vs undated DPR \\
-\cite{glockner2022missing} & leak rate & 0.697 & MultiFC / all misinformation claims, no split; automatic leak detector \\
-\cite{schlichtkrull2023averitec} & macro-F1 & 0.23 / 0.49 & AVeriTeC / development set; baseline vs gold evidence \\
-\cite{mu2023its} & macro-F1 & 0.915 / 0.472 & Twitter 16 / random vs stratified chronological split, BERT \\
+\cite{glockner2022missing} & leak rate$^\dagger$ & 0.697 & MultiFC / all misinformation claims, no split; automatic leak detector \\
+\cite{schlichtkrull2023averitec} & macro-F1$^\dagger$ & 0.23 / 0.49 & AVeriTeC / development set; baseline vs gold evidence \\
+\cite{mu2023its} & macro-F1$^\dagger$ & 0.915 / 0.472 & Twitter 16 / random vs stratified chronological split, BERT \\
 \midrule
 \cite{vykopal2026investigating} & S@10 & 0.829 & MultiClaim test split, 1,239 pairs / all fact-checks, multilingual-e5 \\
-\cite{kazemi2021claim} & F1 & 0.885 & claim similarity set, 2,343 pairs / 10-fold cross-validation, AdaBoost on features of a distilled multilingual encoder \\
-\cite{sogaard2021random} & error reduction & 0.808 / 0.450 & SentEval bigram shift / random split vs new Gutenberg sample, BERT \\
+\cite{kazemi2021claim} & F1$^\dagger$ & 0.885 & claim similarity set, 2,343 pairs / 10-fold cross-validation, AdaBoost on features of a distilled multilingual encoder \\
+\cite{sogaard2021random} & error reduction$^\dagger$ & 0.808 / 0.450 & SentEval bigram shift / random split vs new Gutenberg sample, BERT \\
 \cite{alkhalifa2023overview} & NDCG & 0.3226 / 0.3359 & LongEval 2023 / within-time (June 2022) vs long-term (Sept. 2022) snapshot, mean of runs \\
+\cite{wu2026nohindsight} & accuracy$^\dagger$ & 0.782 / 0.844 & AVeriTeC / 2,513 binary train and validation claims; zero-shot Qwen3-14B; dated evidence up to the claim date vs all evidence \\
+\cite{liu2026fenced} & R@1000 & 0.796 / 0.623 & ECtHR-PCR / test; BM25 with citation context from before the test period (pre-2018) vs BM25 alone \\
 \bottomrule
 \end{tabular}
 \end{table*}

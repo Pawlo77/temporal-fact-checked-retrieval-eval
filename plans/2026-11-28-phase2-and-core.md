@@ -50,17 +50,17 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | I7 | Reranker wrapper and test (T6.2-6.3) | W4 | I2 | ✓ |
 | I8 | BM25 with causal term statistics (T6b.1-6b.3) | W4 | I2, I6 | ✓ |
 | I9 | Gap decomposition with covariates (T8.3) | W4 | I2 | ✓ |
-| I10 | 9 Dec feedback into the rebuttal | W4 | 9 Dec meeting | |
+| I10 | ~~9 Dec feedback into the rebuttal~~ dropped 2026-12-23: no meeting took place | W4 | none | n/a |
 | I11 | Date audit URL sampler (T4.1) | W5 | - | ✓ |
 | I12 | Cross-lingual causal pool in `language_slice` (T7.1) | W5 | I2 | ✓ |
 | I13 | Cluster bootstrap and Holm correction (T8.1-8.2) | W5 | I3 | ✓ |
 | I14 | Failure sampler and kappa helper (T9.1) | W5 | I2 | ✓ |
-| I15 | 16 Dec feedback into the rebuttal | W5 | 16 Dec meeting | |
+| I15 | ~~16 Dec feedback into the rebuttal~~ dropped 2026-12-23: no meeting took place | W5 | none | n/a |
 | I16 | Results tables from the results file (T8.4) | W6 | I1, I13 | ✓ |
 | I17 | Kendall tau with bootstrap interval (T10.1) | W6 | - | ✓ |
 | I18 | Release check and licence table (T11.1-11.2) | W6 | - | ✓ |
 | I19 | Write-up draft (T13) | W6 | I16, C6, C12, C15 | |
-| I20 | Final report, rebuttal, reproducibility checklist, video | 8-13 Jan | I10, I15, I18, I19 | |
+| I20 | Final report, rebuttal, reproducibility checklist, video | 8-13 Jan | [[2026-12-23-phase2-feedback-response]], I18, I19 | |
 
 ### Calculations (runs, analyses, annotation)
 

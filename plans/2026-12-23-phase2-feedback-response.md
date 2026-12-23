@@ -16,7 +16,7 @@ related:
 
 **Status:** in progress
 
-**Goal:** Every open remark of [[Phase 2 feedback]] (G1-G17) is fixed in `report/checkpoint_3/` before the submission on 2027-01-13. The rebuttal is outside this plan; it stays with rows I10, I15 and I20 of the [[2026-11-28-phase2-and-core|Phase 2 and core plan]].
+**Goal:** Every open remark of [[Phase 2 feedback]] (G1-G17) is fixed in `report/checkpoint_3/` before the submission on 2027-01-13. The rebuttal is outside this plan; it stays with row I20 of the [[2026-11-28-phase2-and-core|Phase 2 and core plan]].
 
 **Architecture:** The "Fix first" analyses (G4-G6) come first and need only the laptop. The new failure sample waits for the exact hits from EDEN, because it is drawn from them. Text changes come last, once all numbers are final.
 
@@ -38,8 +38,8 @@ related:
 | G10 failure sample | open; no post of the current sample is answerable | F4 |
 | G11 cluster bootstrap and Holm | done | - |
 | G12 order of Table 1 | no longer applies: our results have their own tables | - |
-| G13 non-ranking metrics | open | F5 |
-| G14 two missing works | open | F5 |
+| G13 non-ranking metrics | done | F5 |
+| G14 two missing works | done | F5 |
 | G15 hours | open, for the team | F6 |
 | G16 abstract | open | F5 |
 | G17 pool sizes, e5 values | open; the e5 values come from the EDEN run | F3, F5 |
@@ -59,7 +59,7 @@ related:
 
 - **Sample for F4:** only one Polish answerable post fails under the causal pool, against about 164 English ones (saved hits, BM25 exact). Proposal: 50 answerable failures, the Polish one and 49 English.
 - **Codebook for F4:** most codes ask whether an earlier fact-check exists. In the new sample one always does, so the codes must say why the system missed it. The team approves the new codes before coding.
-- **Length for F5:** the draft has 14 pages and the limit is 12, before the new figures. Proposal: move the runtime table and the dataset statistics to an appendix, if appendices do not count.
+- **Length for F5:** the draft has 15 pages with the new figures and table rows, and the limit is 12. Proposal: move the runtime table and the dataset statistics to an appendix, if appendices do not count.
 
 ## Tasks
 
@@ -87,14 +87,16 @@ related:
 
 ### Task F4: New failure sample (G10)
 
-- [ ] **Step 1:** `failure_sheet.py` draws from answerable queries that pass under random and fail under causal, with corrected dates; the sheet shows the missed earlier gold fact-check and its rank. Test the sampler.
-- [ ] **Step 2:** Revise [[Failure codebook]] for answerable failures; the team approves and freezes it.
+- [x] **Step 1:** `failure_sheet.py` draws from answerable queries that pass under random and fail under causal, with corrected dates; the sheet shows the missed earlier gold fact-check and its rank. Test the sampler.
+(2026-12-23: code ready; a trial on the saved hits gave 1 Polish and 49 English rows, all with a later gold fact-check. 26 of the 61 missed gold dates come from the dataset, not a page. The rank shown is BM25's, for every system. The real draw waits for F3; move the old workbooks aside first.)
+
+- [ ] **Step 2:** Revise [[Failure codebook]] for answerable failures; the team approves and freezes it. (2026-12-23: proposal written.)
 - [ ] **Step 3:** Two annotators code by hand, alone. Kappa and counts per code from `failure_sheet.py --kappa`.
 
 ### Task F5: Text and tables (G1, G13, G14, G16, G17)
 
 - [ ] **Step 1:** Abstract: the main finding and one or two figures. The answerable rate comes before any S@10 value, there and in Results.
-- [ ] **Step 2:** Table 1: mark F1, macro-F1, leak rate and error reduction as not ranking metrics; explain the Søgaard values from the paper; add rows for `wu2026nohindsight` and `liu2026fenced` from their notes in `research/`.
+- [x] **Step 2:** Table 1: mark F1, macro-F1, leak rate and error reduction as not ranking metrics; explain the Søgaard values from the paper; add rows for `wu2026nohindsight` and `liu2026fenced` from their notes in `research/`.
 - [ ] **Step 3:** Pool sizes in the captions of the result tables; the figures of F1 and the near-copy shares in the data section.
 - [ ] **Step 4:** Cut to 12 pages, build the PDF, review with skill `review`, `make check`.
 
