@@ -5,7 +5,7 @@ domain: experiments
 parent: "[[temporal-fact-checked-retrieval-eval]]"
 status: in progress
 created: 2026-11-28
-updated: 2026-12-13
+updated: 2026-12-23
 tags: [plan, report, experiments, phase2, phase3]
 related:
   - "[[2026-10-27-temporal-retrieval-eval|Project plan]]"
@@ -77,7 +77,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C9 | Reranker runs: PL full, EN sample (T6.4) | W2, moved to W5 | I7 | ✓ |
 | C10 | Cross-lingual pool, 4 systems (T7.2) | W5 | I12, C8, C9 | ✓ |
 | C11 | Cluster-bootstrap intervals on all rows | W5 | I13, C7 (posts per gold fact-check), C8-C10 | ✓ |
-| C12 | 50 failure annotations and kappa (T9.2) | W5 | I14, C3 | |
+| C12 | 50 failure annotations and kappa (T9.2); new sample first: F4 of [[2026-12-23-phase2-feedback-response]] | W5 | I14, C3 | |
 | C13 | ~~Judge validation on AMC-16K (T9.3)~~ dropped 2026-12-15: all labels by hand | W5 | none | n/a |
 | C14 | Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | C8-C11 | |
 | C15 | Ranking reversal and venue decision (T10.2-10.3) | W6 | I17, C14 | |

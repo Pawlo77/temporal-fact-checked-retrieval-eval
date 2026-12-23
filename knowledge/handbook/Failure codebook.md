@@ -11,7 +11,7 @@ related:
 ---
 # Failure codebook
 
-Codes for the 50 queries that find a gold fact-check in the random pool and miss it in the causal pool. Status: **draft**; freeze it (no more edits) before anyone codes a row.
+Codes for the 50 queries that find a gold fact-check in the random pool and miss it in the causal pool. Status: **draft**, to be revised for a new sample (task F4 of [[2026-12-23-phase2-feedback-response]]); do not code with it yet. Freeze it (no more edits) before anyone codes a row.
 
 Ask the questions in this order and stop at the first yes. One code per query.
 
