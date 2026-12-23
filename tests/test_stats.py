@@ -165,7 +165,8 @@ def test_sample_failures_spreads_over_systems_and_takes_each_post_once(
 ) -> None:
     def rows(*hits: tuple[str, float, float]) -> list[dict[str, Any]]:
         return [
-            {"post_id": p, "answerable": False, "random": r, "causal": c}
+            {"post_id": p, "answerable": False}
+            | {"random": r, "size_matched": r / 2, "causal": c}
             for p, r, c in hits
         ]
 
@@ -181,6 +182,7 @@ def test_sample_failures_spreads_over_systems_and_takes_each_post_once(
     append_query_hits(rows(("x", 1.0, 0.0)), path, system="e5", query_set="pol+eng")
     with path.open(newline="", encoding="utf-8") as handle:
         hits = list(csv.DictReader(handle))
+    assert [hits[5][k] for k in ("random", "size_matched", "causal")] == ["1", "1", "1"]
     picked = sample_failures(hits, "pol", 2, seed=0)
     assert [system for system, _ in picked] == ["bm25", "e5"]
     assert picked == sample_failures(hits, "pol", 2, seed=0)

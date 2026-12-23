@@ -112,16 +112,24 @@ def read_results(path: Path) -> list[ResultRow]:
         ]
 
 
-QUERY_HITS = ("system", "query_set", "post_id", "answerable", "random", "causal")
+QUERY_HITS = (
+    "system",
+    "query_set",
+    "post_id",
+    "answerable",
+    "random",
+    "size_matched",
+    "causal",
+)
 """Columns of the per-query hits file: ids only, never text; it stays gitignored."""
 
 
 def append_query_hits(
     rows: Sequence[dict[str, Any]], path: Path, *, system: str, query_set: str
 ) -> None:
-    """Append each query's S@10 hit under the random and causal pools to ``path``.
+    """Append each query's S@10 hit under the three pools to ``path``.
 
-    Both pools are the same for every seed, so one seed's rows are enough.
+    One seed's rows are enough: only the size-matched pool differs between seeds.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", newline="", encoding="utf-8") as handle:
@@ -135,6 +143,7 @@ def append_query_hits(
                 "post_id": r["post_id"],
                 "answerable": int(r["answerable"]),
                 "random": int(r["random"] > 0),
+                "size_matched": int(r["size_matched"] > 0),
                 "causal": int(r["causal"] > 0),
             }
             for r in rows
