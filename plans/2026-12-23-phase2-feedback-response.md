@@ -26,7 +26,7 @@ related:
 
 | Remark | State on 2026-12-23 | Task |
 |---|---|---|
-| G1 answerable rate first | open; the rate is now 0.7% (Polish) and 3.4% (English), not 11% | F5 |
+| G1 answerable rate first | done; the rate is now 0.7% (Polish) and 3.4% (English), not 11% | F5 |
 | G2 date audit | done: gold dates read from the pages | - |
 | G3 English reranker and mmlw | done; exact rerun with corrected dates is on EDEN | F3 |
 | G4 time-gap plot | done | F1 |
@@ -41,7 +41,7 @@ related:
 | G13 non-ranking metrics | done | F5 |
 | G14 two missing works | done | F5 |
 | G15 hours | open, for the team | F6 |
-| G16 abstract | open | F5 |
+| G16 abstract | done | F5 |
 | G17 pool sizes, e5 values | open; the e5 values come from the EDEN run | F3, F5 |
 
 ## Schedule
@@ -59,7 +59,7 @@ related:
 
 - **Sample for F4:** only one Polish answerable post fails under the causal pool, against about 164 English ones (saved hits, BM25 exact). Proposal: 50 answerable failures, the Polish one and 49 English.
 - **Codebook for F4:** most codes ask whether an earlier fact-check exists. In the new sample one always does, so the codes must say why the system missed it. The team approves the new codes before coding.
-- **Length for F5:** the draft has 15 pages with the new figures and table rows, and the limit is 12. Proposal: move the runtime table and the dataset statistics to an appendix, if appendices do not count.
+- **Length for F5:** settled. Supporting tables moved to the appendix, which does not count.
 
 ## Tasks
 
@@ -95,10 +95,10 @@ related:
 
 ### Task F5: Text and tables (G1, G13, G14, G16, G17)
 
-- [ ] **Step 1:** Abstract: the main finding and one or two figures. The answerable rate comes before any S@10 value, there and in Results.
+- [x] **Step 1:** Abstract: the main finding and one or two figures. The answerable rate comes before any S@10 value, there and in Results.
 - [x] **Step 2:** Table 1: mark F1, macro-F1, leak rate and error reduction as not ranking metrics; explain the Søgaard values from the paper; add rows for `wu2026nohindsight` and `liu2026fenced` from their notes in `research/`.
 - [ ] **Step 3:** Pool sizes in the captions of the result tables; the figures of F1 and the near-copy shares in the data section.
-- [ ] **Step 4:** Cut to 12 pages, build the PDF, review with skill `review`, `make check`.
+- [ ] **Step 4:** Cut to 12 pages, build the PDF, review with skill `review`, `make check`. (2026-12-23: 12 pages with references, then the appendix; the template allows "max 12, plus the reproducibility appendix". Final review after F3 and F4.)
 
 ### Task F6: Contributions (G15)
 
