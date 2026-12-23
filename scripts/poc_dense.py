@@ -40,6 +40,7 @@ MODELS = {
     ),
 }
 RERANKER = "BAAI/bge-reranker-v2-m3"
+RERANKER_REVISION = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
 
 
 def main() -> None:
@@ -66,7 +67,7 @@ def main() -> None:
 
     rerank: Callable[[DatedCorpus, list[str]], Rescore] | None = None
     if args.rerank:
-        cross = CrossEncoder(RERANKER, max_length=512)
+        cross = CrossEncoder(RERANKER, revision=RERANKER_REVISION, max_length=512)
 
         def rerank_slice(sub: DatedCorpus, _queries: list[str]) -> Rescore:
             fc_ids = list(sub.fact_checks)
