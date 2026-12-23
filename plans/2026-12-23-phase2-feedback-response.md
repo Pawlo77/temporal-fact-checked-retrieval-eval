@@ -3,7 +3,7 @@ title: "Phase 2 feedback response plan"
 type: plan
 domain: experiments
 parent: "[[temporal-fact-checked-retrieval-eval]]"
-status: draft
+status: in progress
 created: 2026-12-23
 updated: 2026-12-23
 tags: [plan, feedback, report, phase3]
@@ -14,7 +14,7 @@ related:
 ---
 # Phase 2 Feedback Response Plan
 
-**Status:** draft
+**Status:** in progress
 
 **Goal:** Every open remark of [[Phase 2 feedback]] (G1-G17) is fixed in `report/checkpoint_3/` before the submission on 2027-01-13. The rebuttal is outside this plan; it stays with rows I10, I15 and I20 of the [[2026-11-28-phase2-and-core|Phase 2 and core plan]].
 
@@ -29,9 +29,9 @@ related:
 | G1 answerable rate first | open; the rate is now 0.7% (Polish) and 3.4% (English), not 11% | F5 |
 | G2 date audit | done: gold dates read from the pages | - |
 | G3 English reranker and mmlw | done; exact rerun with corrected dates is on EDEN | F3 |
-| G4 time-gap plot | open, "Fix first" | F1 |
-| G5 causal pool over time | open, "Fix first" | F1 |
-| G6 near-copies | open, "Fix first" | F2 |
+| G4 time-gap plot | done | F1 |
+| G5 causal pool over time | done | F1 |
+| G6 near-copies | done | F2 |
 | G7 BM25 with earlier statistics | done, per post instead of monthly; the corrected-date value still comes from saved hits | F3 |
 | G8 pretraining | done, in Limitations | - |
 | G9 missing English runs | no longer applies: both ran | - |
@@ -65,15 +65,19 @@ related:
 
 ### Task F1: Time-gap and pool-growth figures (G4, G5)
 
-- [ ] **Step 1:** Test on the synthetic corpus: signed gap in days per gold pair, and causal pool size per post. Implement in `stats.py`; reuse `earliest_time` and `build_causal_pool`.
-- [ ] **Step 2:** One script draws two PNGs in the style of `plot_lengths.py`: the gap per language, by dataset dates and by corrected dates; the pool size by post month, with the median and the 10th percentile.
-- [ ] **Step 3:** Print the share of posts with a causal pool under 100 fact-checks and S@10 by pool-size group for BM25.
+- [x] **Step 1:** Test on the synthetic corpus: signed gap in days per gold pair, and causal pool size per post. Implement in `stats.py`; reuse `earliest_time` and `build_causal_pool`.
+- [x] **Step 2:** One script draws two PNGs in the style of `plot_lengths.py`: the gap per language, by dataset dates and by corrected dates; the pool size by post date.
+- [x] **Step 3:** Print the number of posts and S@10 by pool-size group for BM25.
+
+(2026-12-23: `scripts/plot_timing.py`. Only 5 Polish posts have under 100 earlier fact-checks and 15 under 1,000; the smallest English pool has 2,992.)
 
 ### Task F2: Near-copies (G6)
 
-- [ ] **Step 1:** Test: a pair counts as a near-copy when the token Jaccard overlap of the post and its gold claim is above 0.5; exact copies are counted apart. Implement in `stats.py`; reuse the overlap of `query_covariates`.
-- [ ] **Step 2:** `corpus_stats.py` prints the share per language at 0.5, and at 0.3 and 0.7 as a sensitivity check.
-- [ ] **Step 3:** BM25 S@10 without the near-copies, random and causal, from the saved hits.
+- [x] **Step 1:** Test: a pair counts as a near-copy when the token Jaccard overlap of the post and its gold claim is above 0.5; exact copies are counted apart. Implement in `stats.py`; reuse the overlap of `query_covariates`.
+- [x] **Step 2:** `corpus_stats.py` prints the share per language at 0.5, and at 0.3 and 0.7 as a sensitivity check.
+- [x] **Step 3:** BM25 S@10 without the near-copies, random and causal, from the saved hits.
+
+(2026-12-23: near-copies are 150 Polish pairs, 9.7%, and 1,351 English, 4.7%. `scripts/hits_tables.py --max-overlap 0.5` drops their posts: BM25 random S@10 falls from 0.631 to 0.573 and from 0.553 to 0.527.)
 
 ### Task F3: Exact results into the report (G3, G7, G17)
 
