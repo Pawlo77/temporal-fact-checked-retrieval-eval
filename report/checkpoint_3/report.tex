@@ -53,8 +53,8 @@ Previously fact-checked claim retrieval (PFCR) searches an archive of fact-check
 Published benchmarks search the full archive, including fact-checks written after the post, which a fact-checker could not have seen at post time.
 We evaluate four retrieval systems on the Polish and English posts of MultiClaim v2 with a \emph{causal} index that holds only fact-checks dated before each post.
 Because the dataset often gives the day of the claim instead of the day of publication, we read the dates of gold fact-checks from their pages.
-Only 3.4\% of the English and 0.7\% of the Polish posts have an earlier gold fact-check.
-The best English Success@10 therefore falls from 0.679 to 0.016, and posts with nothing to find explain more than 99\% of the gap.
+Of the posts with a linked fact-check, only 3.4\% of the English and 0.7\% of the Polish ones have an earlier one.
+The best English Success@10 falls from 0.679 to 0.016, almost entirely because most posts have nothing to find.
 Evaluations of PFCR should report this answerable rate next to retrieval scores.
 \end{abstract}
 
@@ -66,7 +66,7 @@ Standard evaluation lets $q$ retrieve fact-checks published after the post time 
 We ask how much reported performance survives a time-respecting index, and why it drops.
 
 \paragraph{Research questions.}
-\textbf{RQ1:} How much Success@10 (S@10) survives a causal index, on all queries and on answerable ones, and does the ranking of systems change?
+\textbf{RQ1:} How much Success@10 (S@10) survives a causal index, on all queries and on answerable ones (with a gold fact-check dated before the post), and does the ranking of systems change?
 \textbf{RQ2:} How much of the gap is lost answerability, a smaller pool or a different pool composition, and how does it relate to time lag and lexical overlap?
 \textbf{RQ3:} Is the causal penalty larger for Polish than for English, and how much do earlier English fact-checks recover for Polish posts?
 
@@ -118,7 +118,7 @@ A search on 11~Nov 2026 (OpenAlex, arXiv and forward citations of ten seed paper
 \paragraph{Retrieval bias, claim matching and dated collections.}
 \newcite{vykopal2026investigating} show that dense retrievers return some fact-checks far more often than their gold share, so a language penalty may reflect retrieval bias; we therefore report within-language changes only.
 \newcite{kazemi2021claim} frame claim matching beyond English and rerank BM25 candidates with a distilled multilingual encoder.
-\newcite{sogaard2021random} show that random splits overestimate performance on newly collected data: on one probing task the error reduction of BERT falls from 0.808 on random splits to 0.450 on new samples. This is the premise of our time-respecting split.
+\newcite{sogaard2021random} show that random splits overestimate performance on newly collected data: on one probing task the error reduction of BERT (the share of a random baseline's errors that it removes) falls from 0.808 on random splits to 0.450 on new samples. This is the premise of our time-respecting split.
 \newcite{alkhalifa2023overview} evaluate retrieval on dated collection snapshots, a coarser precedent for a time-respecting index.
 
 \begin{table*}[!t]
@@ -172,7 +172,7 @@ Undated posts are dropped.
 Posts are short, with a median of 32 words in Polish and 26 in English, and under 1\% of them duplicate another post.
 Appendix~\ref{app:data} lists all source datasets, licences and statistics, including the SemEval-2025 test set.
 
-Some posts share a normalised text with the claim of their gold fact-check: 37 of 1,550 Polish pairs (2.4\%) and 29 of 28,533 English pairs (0.1\%), so copied text makes part of the Polish retrieval task trivial.
+Some posts share a normalised text (case-folded, URLs removed) with the claim of their gold fact-check: 37 of 1,550 Polish pairs (2.4\%) and 29 of 28,533 English pairs (0.1\%), so copied text makes part of the Polish retrieval task trivial.
 Near-copies are more common: another 150 Polish pairs (9.7\%) and 1,351 English pairs (4.7\%) are not identical, but the words common to post and claim are more than half of all distinct words in the two (Jaccard overlap above 0.5).
 Without the posts of all pairs above 0.5 (1,180 Polish and 21,325 English queries remain), S@10 in the random pool (Sec.~\ref{sec:method}) falls by 0.02 to 0.03 in English and by 0.04 to 0.06 in Polish, most for BM25; the causal scores on all queries change by at most 0.001, and the loss on answerable English posts stays at 0.07 to 0.11.
 Paraphrases in different words are not detected.
@@ -273,6 +273,7 @@ For BM25 we can compare both ways: the corrected hits give 0.368 and the full re
 
 \paragraph{Systems.}
 We compare BM25 (bm25s) with two dense encoders and a reranker, all as released: multilingual-e5-large~\cite{wang2024multilingual} (e5), mmlw-retrieval-roberta-large, which is built for Polish (mmlw), and e5 followed by the cross-encoder bge-reranker-v2-m3~\cite{chen2024m3} (e5~+~bge).
+The 16-bit weights that mmlw ships with tie scores at rank~10 for 19\% of the Polish queries, so all mmlw runs use 32 bits.
 The query is the post body and the document is the claim followed by the title; Table~\ref{tab:settings} gives the settings.
 BM25 takes term statistics from the full archive, so its causal scores still use future document frequencies.
 A control run takes them from each post's causal pool only.
@@ -506,16 +507,17 @@ mmlw & 0.538 / 0.469 & 0.517 / 0.405 & 0.516 / 0.378 \\
 \label{sec:uncertainty}
 BM25, the encoders and the reranker are deterministic here, so the random and causal scores do not change between seeds.
 Only the size-matched pool is random. Over three seeds the size-matched S@10 of BM25 varies by 0.003 on all English queries, 0.037 on the Polish ones and 0.012 on answerable English queries.
-The main uncertainty comes from the queries, so every score has a cluster-bootstrap interval.
+The main uncertainty comes from the queries, so the main scores have cluster-bootstrap intervals (Tables~\ref{tab:main}--\ref{tab:did}).
 With ten answerable posts, Polish answerable S@10 has intervals up to 0.7 wide.
 The intervals do not cover errors in the dates or in the corrected hits of the dense systems (Section~\ref{sec:method}).
 
 \section{Error analysis}
 \label{sec:errors}
-We draw 50 answerable queries that find a gold fact-check in the random pool but no earlier one in the causal pool, spread over the four systems (seed~0).
+We draw 50 answerable queries that hit a gold fact-check in the random pool and miss every earlier one in the causal top~10, spread over the four systems (seed~0).
 Only one Polish post qualifies, so the sample describes English failures.
 Two annotators each assign one of seven codes by hand, independently, from a codebook fixed before coding.
-The codes say why the earlier fact-check was missed; annotators also see the five best earlier BM25 matches, so missing labels are a lower bound.
+The codes say why the earlier fact-check was missed.
+Annotators see only the five best earlier BM25 matches, so the count of missing labels is a lower bound.
 \todo{table of codes with counts per language, Cohen's $\kappa$, and what each type implies}
 
 \section{Discussion}
@@ -600,7 +602,7 @@ Table~\ref{tab:contrib} gives each member's tasks and hours.
 We used Claude Code with Claude Sonnet 5.5, Claude Opus 5.5 and, in Phase~3, Claude Opus 5.6 (Anthropic).
 In Phase~1 its role was limited to formatting and wording.
 In Phase~2 it also helped draft the rebuttal, run the literature search and write the data-statistics and BM25 code.
-In Phase~3 it wrote most of the evaluation code and the cluster job script, ran the analyses, wrote and ran the scripts that read publication dates, prepared the annotation workbooks and drafted this report; failure codes are human work.
+In Phase~3 it wrote most of the evaluation code and the cluster job script, ran the analyses, wrote and ran the scripts that read publication dates, drafted the failure codebook, prepared the annotation workbooks, reviewed the changes and drafted this report; failure codes are human work.
 \todo{authors confirm that they reviewed these outputs}
 
 \bibliographystyle{acl}
@@ -622,7 +624,7 @@ In Phase~3 it wrote most of the evaluation code and the cluster job script, ran 
 \item \textbf{Parameters:} e5 560 million, mmlw 435 million, bge-reranker-v2-m3 568 million; BM25 has none beyond $k_1$ and $b$.
 \item \textbf{Validation performance:} none, because nothing is trained or tuned.
 \item \textbf{Metrics:} Section~\ref{sec:method}; code in \texttt{poc.py} of the package.
-\item \textbf{Seeds:} 0, 1 and 2 for the size-matched pool; 0 for the bootstrap, the permutation tests and the failure sample.
+\item \textbf{Seeds:} 0, 1 and 2 for the size-matched pool; 0 for the bootstrap, the permutation tests, the sample of the date check and the failure sample.
 \item \textbf{Exact commands:} below.
 \end{itemize}
 
@@ -642,17 +644,22 @@ $R/poc_dense.py e5 data/raw pol eng \
   --dates $D --results res.csv \
   --query-hits hits.csv
 $R/hits_tables.py --hits hits.csv
+$R/gold_timing.py --hits hits.csv \
+  --dates $D
+$R/ranking_reversal.py --hits hits.csv
 \end{verbatim}
 }
 \noindent \texttt{mmlw} replaces \texttt{e5} for the second encoder, \texttt{--rerank} adds the reranker, \texttt{pol+eng} selects the cross-lingual pool, \texttt{--margin-days} sets the margin and \texttt{--causal-stats} runs the BM25 control.
+Each margin needs its own \texttt{--query-hits} file.
+\texttt{hits\_tables.py} gives Tables~\ref{tab:main}, \ref{tab:answerable} and~\ref{tab:margins}, \texttt{gold\_timing.py} Tables~\ref{tab:split} and~\ref{tab:did}, \texttt{ranking\_reversal.py} the ranking comparison, \texttt{corpus\_stats.py} Table~\ref{tab:eda}, and \texttt{plot\_timing.py} and \texttt{plot\_lengths.py} the figures.
 Pages can change or disappear, so a new reading of the dates may differ slightly.
 
 \paragraph{Multiple experiments.}
 \begin{itemize}
 \setlength\itemsep{0pt}
-\item \textbf{Runs:} no training runs; each system is evaluated once per language and margin, with three seeds of the size-matched pool.
+\item \textbf{Runs:} no training runs and 26 evaluation runs with corrected dates, each with three seeds of the size-matched pool: BM25, e5 and mmlw on two languages and three margins (18), the reranker on two languages at margin 0 (2), all four on the cross-lingual pool (4) and the BM25 control on two languages (2). Earlier runs with the dataset dates and with 16-bit mmlw weights are not counted.
 \item \textbf{Hyperparameters:} fixed to the released defaults (Table~\ref{tab:settings}); no bounds, search or selection.
-\item \textbf{Expected performance:} every score has a 95\% cluster-bootstrap interval (Section~\ref{sec:uncertainty}).
+\item \textbf{Expected performance:} scores in Tables~\ref{tab:main}--\ref{tab:split} and the differences in Table~\ref{tab:did} have 95\% cluster-bootstrap intervals; Table~\ref{tab:margins} gives point estimates.
 \end{itemize}
 
 \paragraph{Datasets.}
@@ -662,7 +669,7 @@ Pages can change or disappear, so a new reading of the dates may differ slightly
 \item \textbf{Split:} none; one fixed query set per language.
 \item \textbf{Processing:} undated posts are dropped and undated fact-checks never enter the causal pool; dates are corrected as in Section~\ref{sec:method}.
 \item \textbf{Download:} restricted Zenodo records (Table~\ref{tab:data}); we may not share the data or id lists.
-\item \textbf{New data:} publication times read by script (Section~\ref{sec:method}) and failure codes given by hand (Section~\ref{sec:errors}).
+\item \textbf{New data:} publication times read by script and checked on a random sample of 100 pairs per language (Section~\ref{sec:margins}); failure codes given by hand by two annotators, who work independently from written instructions (\path{knowledge/handbook/Failure codebook.md}), with agreement by Cohen's $\kappa$ (Section~\ref{sec:errors}).
 \end{itemize}
 
 \begin{table}[!t]
@@ -734,7 +741,7 @@ PL & v1 (paper): 453 posts, 6,912 FC; v2: 1,406 of 1,450 posts dated, 9,044 FC, 
 EN & v1 (paper): 7,307 posts, 85,814 FC; v2: 24,004 of 24,396 posts dated, 166,430 FC (166,080 dated), 28,533 pairs & as above & 1.26 gold links/post; 13.1\% linked & as above & as above & SemEval test: 497 of 500 posts dated, 145,287 FC \\
 \multicolumn{7}{@{}l}{\emph{Datasets we create}} \\
 Causal split & id lists per language and protocol, kept confidential; 1,367 Polish and 22,600 English v2 queries & post--fact-check ids with the date rule of Sec.~\ref{sec:method} & n/a & our own; the dataset authors asked us not to publish id lists, so we release the code only & built by us & READY (v2 only) \\
-Failure annotations & 50 answerable queries (1 PL, 49 EN) & one of seven codes per failing query (codebook frozen before annotation; two annotators, agreement by Cohen's $\kappa$) & n/a & our own & two annotators, by hand & \todo{coding in progress} \\
+Failure annotations & 50 answerable queries (1 PL, 49 EN) & one of seven codes per failing query (codebook frozen before annotation; two annotators, agreement by Cohen's $\kappa$) & n/a & our own & Florek and Cwalina, by hand & \todo{coding in progress} \\
 \bottomrule
 \end{tabular}%
 }
