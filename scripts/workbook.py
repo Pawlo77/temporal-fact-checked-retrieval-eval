@@ -22,10 +22,12 @@ def add_tab(
     widths: Mapping[str, int],
     to_fill: Mapping[str, Sequence[str]],
     freeze: str = "A2",
+    prompt: str = "",
 ) -> None:
     """Add one sheet: ``widths`` gives the columns, ``to_fill`` the yellow ones.
 
-    A ``to_fill`` column with choices gets a dropdown. Columns named ``url`` are links.
+    A ``to_fill`` column with choices gets a dropdown, and ``prompt`` shows beside its
+    selected cell. Columns named ``url`` are links.
     Rows above and columns left of the ``freeze`` cell stay visible.
     """
     sheet = book.create_sheet(title)
@@ -38,6 +40,8 @@ def add_tab(
             choices = DataValidation(
                 "list", formula1=f'"{",".join(to_fill[name])}"', showErrorMessage=True
             )
+            if prompt:
+                choices.prompt, choices.showInputMessage = prompt, True
             sheet.add_data_validation(choices)
             choices.add(f"{letter}2:{letter}{len(rows) + 1}")
         for line, row in enumerate(rows, start=2):
@@ -47,14 +51,16 @@ def add_tab(
                 cell.data_type = "s"  # a post that starts with "=" is no formula
             if name in to_fill:
                 cell.fill = TO_FILL
-                cell.number_format = "@"  # keeps typed dates and times as written
+                if not to_fill[name]:
+                    cell.number_format = "@"  # keeps typed dates and times as written
             if name == "url" and cell.value:
                 cell.hyperlink, cell.style = cell.value, "Hyperlink"
-            cell.alignment = Alignment(wrap_text=True, vertical="top")
+            cell.alignment = Alignment(wrap_text=name != "url", vertical="top")
     for line, row in enumerate(rows, start=2):
         lines = max(
             sum(len(part) // width + 1 for part in row.get(name, "").split("\n"))
             for name, width in widths.items()
+            if name != "url"
         )
         sheet.row_dimensions[line].height = min(15 * lines + 5, MAX_HEIGHT)
     sheet.freeze_panes = freeze

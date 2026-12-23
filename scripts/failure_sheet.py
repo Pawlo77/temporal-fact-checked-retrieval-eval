@@ -5,9 +5,9 @@ Usage: uv run python scripts/failure_sheet.py [data/raw] --dates CSV --hits HITS
 Draws 50 answerable queries hit under the random pool and missed under the causal pool
 (seed 0), spread over the systems of the ``--query-hits`` files: up to 25 Polish, the
 rest English. Writes ``failures_a.xlsx`` and ``failures_b.xlsx`` to ``--out``, one per
-annotator, with texts, dates (``--dates``: the CSV of ``corrected_dates.py``), the gold
-fact-checks and the top BM25 matches dated before the post. The codes come from
-``knowledge/handbook/Failure codebook.md``. An existing workbook is never overwritten.
+annotator, with texts, dates (``--dates``: the CSV of ``corrected_dates.py``), gold
+fact-checks and top BM25 matches before the post. Annotators type the code numbers of
+``knowledge/handbook/Failure codebook.md``. Existing workbooks are not overwritten.
 ``--kappa`` prints kappa and code counts only, never text.
 """
 
@@ -38,10 +38,8 @@ CANDIDATES = 5
 SHOWN = 220
 """Characters of a candidate or of the image text shown, to keep the rows readable."""
 WIDTHS = {
-    "language": 9, "system": 9, "post_id": 9, "code": 19, "note": 28,
-    "post_time_utc": 17, "post_text": 70, "post_text_en": 55, "image_text": 35,
-    "missed_gold": 55, "bm25_rank": 11, "url": 40, "later_gold": 55,
-    "other_earlier": 80,
+    "nr": 4, "code": 6, "note": 22, "post": 75, "missed_gold": 60, "url": 14,
+    "other_earlier": 95, "later_gold": 75, "language": 9, "system": 9, "post_id": 9,
 }  # fmt: skip
 
 
@@ -98,22 +96,29 @@ def failure_rows(
                 raise ValueError(msg)
             candidates = [f for f in ranked if f not in gold][:CANDIDATES]
             image = " ".join(part[0] for part in ast.literal_eval(ocr[post_id] or "[]"))
+            post = {
+                "post_time_utc": f"{posted:%Y-%m-%d %H:%M}",
+                "post_text": post_texts[post_id],
+                "image_text": shorten(image, SHOWN),
+                "post_text_en": "" if language == "eng" else posts_en[post_id],
+            }
             rows.append({
+                "nr": str(len(rows) + 1),
                 "language": language,
                 "system": system,
                 "post_id": post_id,
-                "post_time_utc": f"{posted:%Y-%m-%d %H:%M}",
-                "post_text": post_texts[post_id],
-                "post_text_en": "" if language == "eng" else posts_en[post_id],
-                "image_text": shorten(image, SHOWN),
-                "missed_gold": "\n".join(show(f, fc_texts[f]) for f in earlier),
-                "bm25_rank": ", ".join(ranks.get(f, "no match") for f in earlier),
+                "post": "\n".join(f"{k}: {v}" for k, v in post.items() if v),
+                "missed_gold": "\n".join(
+                    f"bm25_rank {ranks.get(f, 'no match')} {show(f, fc_texts[f])}"
+                    for f in earlier
+                ),
                 "url": link(earlier[0]),
                 "later_gold": "\n".join(
                     show(f, fc_texts[f]) for f in gold if f not in earlier
                 ),
                 "other_earlier": "\n".join(
-                    show(f, shorten(fc_texts[f], SHOWN)) for f in candidates
+                    f"{i}. {show(f, shorten(fc_texts[f], SHOWN))}"
+                    for i, f in enumerate(candidates, start=1)
                 ),
             })
         print(f"{language}: {len(sample)} queries")
@@ -125,7 +130,7 @@ def report_kappa(paths: list[Path]) -> None:
     first, second = (
         {r["post_id"]: r for r in read_tab(path, "failures")} for path in paths
     )
-    allowed = {row["Code"] for row in read_tab(paths[0], "codes")}
+    names = {row["Order"]: row["Code"] for row in read_tab(paths[0], "codes")}
     coded = [
         (r["language"], r["code"], second[post]["code"])
         for post, r in first.items()
@@ -133,7 +138,7 @@ def report_kappa(paths: list[Path]) -> None:
     ]
     one_only = sum(bool(r["code"]) != bool(second[p]["code"]) for p, r in first.items())
     print(f"{len(coded)} of {len(first)} coded by both, {one_only} by one only")
-    unknown = {code for _, *pair in coded for code in pair} - allowed
+    unknown = {code for _, *pair in coded for code in pair} - set(names)
     if unknown:
         msg = f"codes outside the codebook: {sorted(unknown)}"
         raise ValueError(msg)
@@ -141,7 +146,7 @@ def report_kappa(paths: list[Path]) -> None:
         part = [(a, b) for lang, a, b in coded if language in (None, lang)]
         if not part:
             continue
-        a, b = [x for x, _ in part], [y for _, y in part]
+        a, b = [names[x] for x, _ in part], [names[y] for _, y in part]
         kappa = cohen_kappa(a, b)
         print(f"{language or 'all'}: n={len(part)} kappa={kappa:.3f}")
         print(f"  codes a: {dict(Counter(a))}  b: {dict(Counter(b))}")
@@ -169,8 +174,9 @@ def main() -> None:
     rows = failure_rows(args.root, args.dates, args.hits, args.n)
     for path in paths:
         book = Workbook()
-        choices = {"code": [row["Code"] for row in codes()], "note": ()}
-        add_tab(book, "failures", rows, WIDTHS, choices, freeze="F2")
+        choices = {"code": [row["Order"] for row in codes()], "note": ()}
+        legend = "\n".join(f"{row['Order']} {row['Code']}" for row in codes())
+        add_tab(book, "failures", rows, WIDTHS, choices, freeze="D2", prompt=legend)
         add_tab(book, "codes", codes(), {"Order": 8, "Code": 20, "Question": 110}, {})
         save_new(book, path)
         print(f"written to {path}")
