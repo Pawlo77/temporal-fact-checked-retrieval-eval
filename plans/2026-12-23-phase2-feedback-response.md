@@ -90,7 +90,7 @@ related:
 - [x] **Step 1:** `failure_sheet.py` draws from answerable queries that pass under random and fail under causal, with corrected dates; the sheet shows the missed earlier gold fact-check and its rank. Test the sampler.
 (2026-12-23: code ready; a trial on the saved hits gave 1 Polish and 49 English rows, all with a later gold fact-check. 26 of the 61 missed gold dates come from the dataset, not a page. The rank shown is BM25's, for every system. The real draw waits for F3; move the old workbooks aside first.)
 
-- [ ] **Step 2:** Revise [[Failure codebook]] for answerable failures; the team approves and freezes it. (2026-12-23: proposal written.)
+- [x] **Step 2:** Revise [[Failure codebook]] for answerable failures; the team approves and freezes it. (2026-12-23: approved and frozen; coding stays by hand, one number per row.)
 - [ ] **Step 3:** Two annotators code by hand, alone. Kappa and counts per code from `failure_sheet.py --kappa`.
 
 ### Task F5: Text and tables (G1, G13, G14, G16, G17)

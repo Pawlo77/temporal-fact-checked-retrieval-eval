@@ -12,7 +12,7 @@ related:
 ---
 # Failure codebook
 
-Codes for 50 queries that have an earlier gold fact-check, find a gold fact-check in the random pool and miss it in the causal pool. Status: **draft of 2026-12-23, waiting for the team's approval**. Freeze it (no more edits) before anyone codes a row.
+Codes for 50 queries that have an earlier gold fact-check, find a gold fact-check in the random pool and miss it in the causal pool. Status: **approved by the team and frozen on 2026-12-23**; no more edits.
 
 In these queries the system found a gold fact-check in the random pool, normally one published after the post (`later_gold`), and has no earlier one (`missed_gold`) in the causal top 10. With `e5+bge` the found one can be earlier: the causal pool sends other candidates to the reranker. The codes say why the earlier one was missed.
 
