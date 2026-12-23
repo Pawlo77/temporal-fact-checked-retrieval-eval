@@ -426,8 +426,8 @@ Answerability explains more than 99\% of the gap for every system and language (
 For BM25, where the size-matched pool is available, pool size and composition add at most 0.001 and 0.004 to a gap of 0.542 in English.
 
 Future term statistics do not explain the BM25 gap.
-With statistics from the causal pool only, causal S@10 in English is 0.013, the same as with full-archive statistics; both values come from saved hits, and the full rerun with full-archive statistics gives 0.012.
-In Polish the full runs give 0.002 with either kind.
+With statistics from the causal pool only, causal S@10 stays at 0.012 in English and 0.002 in Polish.
+In English the change adds two hits among 22,600 posts and loses none, so on answerable posts causal S@10 is 0.340 instead of 0.338.
 
 We also regress the per-query loss (random hit minus causal hit) of BM25 on covariates.
 A higher word overlap between post and gold goes with a larger loss: per unit of Jaccard overlap (0 to 1) the coefficient is 1.12 [1.01, 1.23] for Polish and 2.19 [2.14, 2.25] for English.

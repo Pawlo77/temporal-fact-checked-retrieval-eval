@@ -32,7 +32,7 @@ related:
 | G4 time-gap plot | done | F1 |
 | G5 causal pool over time | done | F1 |
 | G6 near-copies | done | F2 |
-| G7 BM25 with earlier statistics | done, per post instead of monthly; the corrected-date value still comes from saved hits | F3 |
+| G7 BM25 with earlier statistics | done, per post instead of monthly, on corrected dates | F3 |
 | G8 pretraining | done, in Limitations | - |
 | G9 missing English runs | no longer applies: both ran | - |
 | G10 failure sample | open; no post of the current sample is answerable | F4 |
@@ -83,7 +83,7 @@ related:
 
 - [ ] **Step 1:** Copy the finished files from EDEN to `data/processed/core/corrected/exact/`; check row counts, no empty metric and random hits equal to the saved ones.
 - [ ] **Step 2:** Rebuild all result tables with exact hits and remove the text about saved hits. Fill the size-matched values for all four systems and test H2 for the three dense ones.
-- [ ] **Step 3:** Rerun BM25 with causal term statistics on corrected dates (laptop or CPU job, approval first for EDEN).
+- [x] **Step 3:** Rerun BM25 with causal term statistics on corrected dates (laptop or CPU job, approval first for EDEN).
 
 ### Task F4: New failure sample (G10)
 
