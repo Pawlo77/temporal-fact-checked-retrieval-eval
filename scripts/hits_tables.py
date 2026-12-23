@@ -1,10 +1,11 @@
-"""Print S@10 under the random and the causal pool from per-query hits, as LaTeX rows.
+"""Print S@10 per pool from per-query hits, as LaTeX rows.
 
 Usage: uv run python scripts/hits_tables.py [data/raw] --hits HITS [HITS ...]
-For hits rewritten by ``corrected_dates.py``, which have no size-matched pool. One row
-per query set and system: random and causal S@10 on all queries, the share of the gap
-that is answerability, then both scores on answerable queries with their Holm p-value
-(over the systems of one query set). Intervals are 95% cluster-bootstrap intervals.
+One row per query set and system: S@10 on all queries under the random, size-matched
+(seed 0, where the hits have it) and causal pool, the gap from random to causal with the
+share that is answerability, then the same scores on answerable queries with the Holm
+p-value of that gap (over the systems of one query set). Intervals are 95%
+cluster-bootstrap intervals.
 """
 
 import argparse
@@ -14,6 +15,7 @@ from gold_timing import read_hits
 from poc_bm25 import _texts, load_v2
 
 from temporal_fact_checked_retrieval_eval.poc import (
+    PROTOCOLS,
     gap_decomposition,
     gold_clusters,
     holm,
@@ -49,9 +51,10 @@ def main() -> None:
         sub = corpus.language_slice(languages[0], languages)
         lines, p_values = [], []
         for system, hits in systems.items():
-            # No size-matched pool: a stand-in that only the unread parts use.
+            # Older hits lack the size-matched pool; its stand-in is not printed.
+            pools = [pool for pool in PROTOCOLS if pool in hits[0]]
             rows = [
-                r | {"size_matched": r["causal"]}
+                {"size_matched": r["causal"]} | r
                 for r in hits
                 if r["post_id"] not in copied
             ]
@@ -63,10 +66,10 @@ def main() -> None:
                     *out[pool][group]["s10_ci"]
                 )
                 for group in ("all", "answerable")
-                for pool in ("random", "causal")
+                for pool in pools
             ]
             share = parts["answerability"]["estimate"] / parts["gap"]["estimate"]
-            cells.insert(2, f"{parts['gap']['estimate']:.3f} ({share:.1%})")
+            cells.insert(len(pools), f"{parts['gap']['estimate']:.3f} ({share:.1%})")
             lines.append(f"{system} & " + " & ".join(cells))
             p_values.append(out["tests"]["answerable"]["random_vs_causal"])
         print(

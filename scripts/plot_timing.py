@@ -108,7 +108,7 @@ def print_pool_groups(corpus: DatedCorpus, paths: list[Path]) -> None:
             group = np.digitize(sizes, POOL_EDGES)
             for g in np.unique(group):
                 part = [
-                    r | {"size_matched": r["causal"]}
+                    {"size_matched": r["causal"]} | r
                     for r, own in zip(rows, group, strict=True)
                     if own == g
                 ]
