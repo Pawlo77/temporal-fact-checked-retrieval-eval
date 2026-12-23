@@ -18,11 +18,15 @@ from temporal_fact_checked_retrieval_eval.dataset import (
 )
 from temporal_fact_checked_retrieval_eval.dataset.synthetic import make_synthetic_corpus
 from temporal_fact_checked_retrieval_eval.poc import append_query_hits
+from temporal_fact_checked_retrieval_eval.protocols import build_causal_pool
 from temporal_fact_checked_retrieval_eval.stats import (
+    causal_pool_sizes,
+    claim_overlaps,
     cohen_kappa,
     corpus_summary,
     cross_overlap,
     earlier_top,
+    gold_gap_days,
     kendall_tau,
     normalise_text,
     ranking_change,
@@ -252,3 +256,25 @@ def test_earlier_top_skips_later_undated_and_unmatched_fact_checks() -> None:
     assert earlier_top(corpus, "p1", ranked, 5) == ["f2", "f1"]
     assert earlier_top(corpus, "p1", ranked, 1) == ["f2"]
     assert earlier_top(corpus, "p1", ranked * 0, 5) == []
+
+
+def test_gold_gap_is_positive_when_the_fact_check_is_later() -> None:
+    gaps = gold_gap_days(_corpus())
+    assert gaps == pytest.approx([-29.5, -3 / 24, 1 / 24, 121.0])
+
+
+def test_causal_pool_sizes_match_the_pools_themselves() -> None:
+    for corpus in (_corpus(), make_synthetic_corpus()):
+        ids = [k for k, p in corpus.posts.items() if p.instances]
+        sizes = [len(build_causal_pool(corpus, corpus.posts[k])) for k in ids]
+        assert causal_pool_sizes(corpus, ids).tolist() == sizes
+
+
+def test_near_copies_are_counted_apart_from_identical_texts() -> None:
+    posts = {"p1": "The moon is made of cheese!", "p2": "a b c", "p3": "x y"}
+    claims = {"f1": "the moon is made of cheese!", "f2": "a b c d", "f4": "z"}
+    corpus = _corpus()
+    assert claim_overlaps(corpus, posts, claims) == pytest.approx([1.0, 0, 3 / 4, 0])
+    summary = text_summary(corpus, posts, claims, claims)
+    assert summary["identical_pairs"] == 1
+    assert summary["near_copy_pairs"] == {"0.3": 1, "0.5": 1, "0.7": 1}

@@ -2,12 +2,11 @@
 
 Usage: uv run python scripts/plot_lengths.py [data/raw]
 Reads the Polish and English MultiClaim v2 posts and writes
-report/checkpoint_2/figures/post_lengths.png. Prints counts only, no text.
+report/checkpoint_3/figures/post_lengths.png. Prints counts only, no text.
 """
 
 import sys
 from pathlib import Path
-from typing import Any
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
@@ -15,11 +14,14 @@ import numpy as np
 from poc_bm25 import _texts
 
 from temporal_fact_checked_retrieval_eval.dataset.multiclaim import load_multiclaim
-from temporal_fact_checked_retrieval_eval.plotting import language_color
+from temporal_fact_checked_retrieval_eval.plotting import (
+    COLUMN_SIZE_IN,
+    COLUMN_STYLE,
+    language_color,
+)
 from temporal_fact_checked_retrieval_eval.stats import token_lengths
 
-OUTPUT = Path("report/checkpoint_2/figures/post_lengths.png")
-SIZE_IN = (3.0, 1.9)  # one report column, included at 1:1
+OUTPUT = Path("report/checkpoint_3/figures/post_lengths.png")
 EDGES = [
     2.0**i for i in range(11)
 ]  # doubling bins: integer edges, heavy-tailed lengths
@@ -34,14 +36,8 @@ def main(root: Path) -> None:
         mapping_csv=folder / "fact_check_post_mapping.csv",
     )
     texts = _texts(folder / "posts.csv", "post_id", ("post_body",))
-    style: dict[Any, Any] = {
-        "font.family": "serif",
-        "font.size": 8,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-    }
-    with mpl.rc_context(style):
-        fig, ax = plt.subplots(figsize=SIZE_IN, layout="constrained")
+    with mpl.rc_context(COLUMN_STYLE):
+        fig, ax = plt.subplots(figsize=COLUMN_SIZE_IN, layout="constrained")
         for code, short, name in (("pol", "pl", "Polish"), ("eng", "en", "English")):
             ids = corpus.language_slice(code).posts
             lengths = np.array(token_lengths([texts[k] for k in ids]))

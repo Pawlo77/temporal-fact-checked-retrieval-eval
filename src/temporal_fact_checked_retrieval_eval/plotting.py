@@ -7,6 +7,7 @@ so figures ship at 300 dpi with a tight bounding box.
 """
 
 from pathlib import Path
+from typing import Any
 
 import matplotlib as mpl
 from matplotlib.figure import Figure
@@ -37,6 +38,15 @@ CATEGORICAL = [
     PALETTE["sky"],
     PALETTE["yellow"],
 ]
+
+# Figures of one report column, included at 1:1; for ``matplotlib.rc_context``.
+COLUMN_STYLE: dict[Any, Any] = {
+    "font.family": "serif",
+    "font.size": 8,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+}
+COLUMN_SIZE_IN = (3.0, 1.9)
 
 _FIG_WIDTH_IN = 6.0
 _HEIGHT_RATIO = 0.618  # golden-ratio height

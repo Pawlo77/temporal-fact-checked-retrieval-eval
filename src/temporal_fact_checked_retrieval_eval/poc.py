@@ -155,6 +155,12 @@ def tokenize(text: str) -> list[str]:
     return _TOKEN.findall(text.lower())
 
 
+def jaccard(a: str, b: str) -> float:
+    """Overlap of the word sets of two texts, 0 when both are empty."""
+    first, second = set(tokenize(a)), set(tokenize(b))
+    return len(first & second) / (len(first | second) or 1)
+
+
 def _rank_score(
     scores: np.ndarray,
     mask: np.ndarray,
@@ -711,14 +717,9 @@ def query_covariates(
             else math.nan
         )
         out["log_lag_days"][i] = math.copysign(math.log1p(abs(days)), days)
-        words = set(tokenize(post_texts.get(post_id, "")))
+        text = post_texts.get(post_id, "")
         out["overlap"][i] = max(
-            (
-                len(words & (fc := set(tokenize(fc_texts.get(f.id, "")))))
-                / (len(words | fc) or 1)
-                for f in fcs
-            ),
-            default=0.0,
+            (jaccard(text, fc_texts.get(f.id, "")) for f in fcs), default=0.0
         )
         out["cross_lingual"][i] = any(f.language != post.language for f in fcs)
         for kind in flags:

@@ -20,6 +20,7 @@ from temporal_fact_checked_retrieval_eval.dataset import (
 )
 from temporal_fact_checked_retrieval_eval.poc import (
     holm,
+    jaccard,
     paired_permutation_p,
     tokenize,
 )
@@ -64,13 +65,51 @@ def cross_overlap(a: Sequence[str], b: Sequence[str]) -> float:
     return sum(normalise_text(t) in seen for t in a) / len(a) if a else 0.0
 
 
+def claim_overlaps(
+    corpus: DatedCorpus, post_texts: Mapping[str, str], claims: Mapping[str, str]
+) -> list[float]:
+    """Word overlap (Jaccard) of the post and the gold claim of every pair."""
+    return [
+        jaccard(
+            normalise_text(post_texts.get(p.post_id, "")),
+            normalise_text(claims.get(p.fact_check_id, "")),
+        )
+        for p in corpus.pairs
+    ]
+
+
+def gold_gap_days(corpus: DatedCorpus) -> list[float]:
+    """Days from the post to the fact-check per dated gold pair, negative if earlier."""
+    times = (
+        (
+            earliest_time(corpus.posts[p.post_id].instances),
+            earliest_time(corpus.fact_checks[p.fact_check_id].instances),
+        )
+        for p in corpus.pairs
+    )
+    return [(fc - post) / timedelta(days=1) for post, fc in times if post and fc]
+
+
+def causal_pool_sizes(corpus: DatedCorpus, post_ids: Sequence[str]) -> np.ndarray:
+    """Number of fact-checks dated before each post; the posts must be dated."""
+    checked = [earliest_time(f.instances) for f in corpus.fact_checks.values()]
+    posted = [earliest_time(corpus.posts[k].instances) for k in post_ids]
+    return np.searchsorted(
+        np.sort(np.array([t for t in checked if t], dtype="datetime64[us]")),
+        np.array(posted, dtype="datetime64[us]"),
+    )
+
+
 def text_summary(
     corpus: DatedCorpus,
     post_texts: Mapping[str, str],
     fc_texts: Mapping[str, str],
     claims: Mapping[str, str],
 ) -> dict[str, object]:
-    """Text statistics of posts and fact-checks, and the count of identical pairs.
+    """Text statistics of posts and fact-checks, and the counts of copied pairs.
+
+    ``near_copy_pairs`` holds, per threshold, the pairs whose post and claim are not
+    identical but share more than that part of their words (Jaccard overlap).
 
     Args:
         corpus: Corpus or slice whose items are summarised; missing texts count
@@ -80,17 +119,25 @@ def text_summary(
         claims: Fact-check id to the claim alone; a post never repeats claim and
             title together, so identical pairs are judged on the claim.
     """
-    identical = sum(
+    identical = [
         bool(post := normalise_text(post_texts.get(p.post_id, "")))
         and post == normalise_text(claims.get(p.fact_check_id, ""))
         for p in corpus.pairs
-    )
+    ]
+    overlaps = claim_overlaps(corpus, post_texts, claims)
     return {
         "post_text": text_stats([post_texts.get(k, "") for k in corpus.posts]),
         "fact_check_text": text_stats([
             fc_texts.get(k, "") for k in corpus.fact_checks
         ]),
-        "identical_pairs": identical,
+        "identical_pairs": sum(identical),
+        "near_copy_pairs": {
+            str(limit): sum(
+                o > limit and not same
+                for o, same in zip(overlaps, identical, strict=True)
+            )
+            for limit in (0.3, 0.5, 0.7)
+        },
     }
 
 

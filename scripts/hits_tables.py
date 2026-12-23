@@ -11,7 +11,7 @@ import argparse
 from pathlib import Path
 
 from gold_timing import read_hits
-from poc_bm25 import load_v2
+from poc_bm25 import _texts, load_v2
 
 from temporal_fact_checked_retrieval_eval.poc import (
     gap_decomposition,
@@ -19,6 +19,7 @@ from temporal_fact_checked_retrieval_eval.poc import (
     holm,
     summarise,
 )
+from temporal_fact_checked_retrieval_eval.stats import claim_overlaps
 
 
 def main() -> None:
@@ -26,15 +27,34 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, nargs="?", default=Path("data/raw"))
     parser.add_argument("--hits", type=Path, nargs="+", required=True)
+    parser.add_argument(
+        "--max-overlap",
+        type=float,
+        default=1.0,
+        help="drop posts sharing more than this part of their words with a gold claim",
+    )
     args = parser.parse_args()
-    corpus, _, _ = load_v2(args.root)
+    corpus, _, post_texts = load_v2(args.root)
+    raw = args.root / "multiclaim_v2" / "fact_checks.csv"
+    overlaps = claim_overlaps(
+        corpus, post_texts, _texts(raw, "fact_check_id", ("claim",))
+    )
+    copied = {
+        p.post_id
+        for p, overlap in zip(corpus.pairs, overlaps, strict=True)
+        if overlap > args.max_overlap
+    }
     for query_set, systems in read_hits(args.hits).items():
         languages = query_set.partition(":")[0].split("+")
         sub = corpus.language_slice(languages[0], languages)
         lines, p_values = [], []
         for system, hits in systems.items():
             # No size-matched pool: a stand-in that only the unread parts use.
-            rows = [r | {"size_matched": r["causal"]} for r in hits]
+            rows = [
+                r | {"size_matched": r["causal"]}
+                for r in hits
+                if r["post_id"] not in copied
+            ]
             clusters = gold_clusters(sub, [r["post_id"] for r in rows])
             out = summarise(rows, clusters=clusters)
             parts = gap_decomposition(rows, clusters=clusters)
