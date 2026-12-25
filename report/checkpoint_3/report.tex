@@ -54,7 +54,7 @@ Published benchmarks search the full archive, including fact-checks written afte
 We evaluate four retrieval systems on the Polish and English posts of MultiClaim v2 with a \emph{causal} index that holds only fact-checks dated before each post.
 Because the dataset often gives the day of the claim instead of the day of publication, we read the dates of gold fact-checks from their pages.
 Of the posts with a linked fact-check, only 3.4\% of the English and 0.7\% of the Polish ones have an earlier one.
-The best English Success@10 falls from 0.679 to 0.016, almost entirely because most posts have nothing to find.
+The best English Success@10 falls from 0.679 to 0.015, almost entirely because most posts have nothing to find.
 Evaluations of PFCR should report this answerable rate next to retrieval scores.
 \end{abstract}
 
@@ -78,8 +78,8 @@ A fourth hypothesis, that fine-tuned retrievers lose more under chronological tr
 
 \paragraph{Contributions.}
 (1)~A causal evaluation protocol for PFCR with a size-matched control, and code that rebuilds it from the restricted data.\footnote{\raggedright \url{https://github.com/Pawlo77/temporal-fact-checked-retrieval-eval}; submitted as \url{https://github.com/grant-TraDA/NLP-2026W/pull/30} in Phase~2. \todo{Phase~3 merge request link}\par}
-(2)~Results for four systems under the random and the causal pool, for two languages and a cross-lingual pool, with cluster-bootstrap intervals.
-(3)~For BM25, a decomposition of the gap into answerability, pool size and composition.
+(2)~Results for four systems under the random, size-matched and causal pool, for two languages and a cross-lingual pool, with cluster-bootstrap intervals.
+(3)~A decomposition of the gap into answerability, pool size and composition.
 (4)~An audit of fact-check dates in MultiClaim v2, with publication times read from the pages.
 (5)~A coded analysis of 50 newly failing queries. \todo{pending}
 
@@ -174,7 +174,7 @@ Appendix~\ref{app:data} lists all source datasets, licences and statistics, incl
 
 Some posts share a normalised text (case-folded, URLs removed) with the claim of their gold fact-check: 37 of 1,550 Polish pairs (2.4\%) and 29 of 28,533 English pairs (0.1\%), so copied text makes part of the Polish retrieval task trivial.
 Near-copies are more common: another 150 Polish pairs (9.7\%) and 1,351 English pairs (4.7\%) are not identical, but the words common to post and claim are more than half of all distinct words in the two (Jaccard overlap above 0.5).
-Without the posts of all pairs above 0.5 (1,180 Polish and 21,325 English queries remain), S@10 in the random pool (Sec.~\ref{sec:method}) falls by 0.02 to 0.03 in English and by 0.04 to 0.06 in Polish, most for BM25; the causal scores on all queries change by at most 0.001, and the loss on answerable English posts stays at 0.07 to 0.11.
+Without the posts of all pairs above 0.5 (1,180 Polish and 21,325 English queries remain), S@10 in the random pool (Sec.~\ref{sec:method}) falls by 0.02 to 0.03 in English and by 0.04 to 0.06 in Polish, most for BM25; the causal scores on all queries change by at most 0.001, and the loss on answerable English posts stays at 0.10 to 0.11.
 Paraphrases in different words are not detected.
 
 About 85\% of the gold fact-checks in both languages appear within 30 days after the post (Figure~\ref{fig:gap}): by corrected dates the median gap is 9.4 days in Polish and 5.5 in English, and only 0.6\% and 3.3\% of the pairs have an earlier fact-check.
@@ -224,7 +224,7 @@ BM25 causal S@10 stays near 0.01 in English for pools of 10,000 to 100,000 fact-
 \draw[arr] (met.south) |- (gap.east);
 \end{tikzpicture}%
 }
-\caption{Evaluation pipeline: four systems rank the random and the causal pool for each dated post, and BM25 also the size-matched pool; the gap is decomposed for BM25, and 50 failures are sampled.}
+\caption{Evaluation pipeline: four systems rank the random, size-matched and causal pool for each dated post; the gap is decomposed, and 50 failures are sampled.}
 \label{fig:pipeline}
 \end{figure*}
 
@@ -244,7 +244,6 @@ Appendix~\ref{app:dev} lists the deviations from our plan, and Appendix~\ref{app
 It is meant to separate the effect of a smaller pool from the effect of time.
 Its random part can include a gold fact-check published after the post, which makes the pool easier; Section~\ref{sec:answerable} measures this.
 With a margin of $m$ days the causal pool becomes $\{f:t_f<t_q-m\}$, for $m\in\{0,1,7\}$.
-The size-matched pool is reported for BM25 only, because the saved hits do not include it.
 The \emph{cross-lingual} runs keep the Polish posts and search Polish and English fact-checks together (175,474).
 
 \paragraph{Dates.}
@@ -262,14 +261,6 @@ If a fact-check has several pages, the earliest readable one counts.
 A date without a time, whether from a page or a 00:00 stamp of the dataset, counts as the end of its day for every fact-check.
 All causal results below use these dates.
 Fact-checks that we did not open otherwise keep their dataset date, so the causal pool still contains some that appeared after the post.
-
-\paragraph{Scores under corrected dates.}
-We reran BM25 in full.
-For the other systems we corrected the saved hits: a causal hit counts only while an earlier gold fact-check remains.
-This misses small rank changes caused by the new pool, which can also move the reranker's candidates.
-For 98 of the 770 answerable English posts at least one earlier gold dropped out, and the saved hit may have come from it.
-Counting every such hit as a miss gives lower values on answerable English posts: 0.37 instead of 0.46 for e5, 0.38 instead of 0.47 for mmlw and 0.38 instead of 0.47 for e5~+~bge.
-For BM25 we can compare both ways: the corrected hits give 0.368 and the full rerun 0.338, so the shortcut overstates the causal score by 0.03.
 
 \paragraph{Systems.}
 We compare BM25 (bm25s) with two dense encoders and a reranker, all as released: multilingual-e5-large~\cite{wang2024multilingual} (e5), mmlw-retrieval-roberta-large, which is built for Polish (mmlw), and e5 followed by the cross-encoder bge-reranker-v2-m3~\cite{chen2024m3} (e5~+~bge).
@@ -320,83 +311,83 @@ By corrected dates 10 Polish posts (0.7\%) and 770 English posts (3.4\%) remain,
 For another 129 English posts the pages do not settle the order, so the English rate lies between 2.3\% and 4.0\%.
 
 On all queries the causal pool removes nearly the whole score of every system (Table~\ref{tab:main}).
-The best Polish score is 0.754 (e5) under the random pool and 0.003 (e5 and e5~+~bge) under the causal pool; in English it is 0.679 (mmlw) and 0.016 (e5~+~bge).
+The best Polish score is 0.754 (e5) under the random pool and 0.003 (e5 and e5~+~bge) under the causal pool; in English it is 0.679 and 0.015 (mmlw both times).
 
 \paragraph{Answerable queries.}
 \label{sec:answerable}
-On the 770 answerable English posts every system scores lower under the causal pool, by 0.11 for BM25 and about 0.07 for the others (Table~\ref{tab:answerable}).
-The larger BM25 loss is probably an artefact: the saved hits of the other systems overstate their causal scores (Section~\ref{sec:corrected}).
+On the 770 answerable English posts every system scores lower under the causal pool, by 0.10 to 0.11 (Table~\ref{tab:answerable}).
 The ten answerable Polish posts allow no conclusion: each system loses one hit.
 
 The English averages hide two opposite effects (Table~\ref{tab:split}).
-The 298 posts with only earlier gold fact-checks score \emph{higher} under the causal pool, by 0.034 to 0.060, which is consistent with the same gold competing with fewer candidates.
-The other 472 posts also have gold outside the causal pool, mostly later; they score 0.15 to 0.20 lower.
+The 298 posts with only earlier gold fact-checks score \emph{higher} under the causal pool, by 0.034 to 0.064, which is consistent with the same gold competing with fewer candidates.
+The other 472 posts also have gold outside the causal pool, mostly later; they score 0.20 to 0.22 lower.
 
-The size-matched pool of BM25 scores 0.434 to 0.446 on the 770 posts, against 0.338 for the causal pool, but this comes entirely from later gold.
-On the 298 posts with only earlier gold, size-matched S@10 is 0.346 to 0.349 and causal S@10 is 0.349.
-On the other 472, where the size-matched pool can hold later gold, they are 0.489 to 0.506 and 0.331.
-For BM25 we thus see no sign that earlier fact-checks are harder distractors than random ones, so H2 is not supported.
-For the other three systems H2 is untested.
+The size-matched pool tests H2.
+On the 770 posts it scores 0.10 to 0.11 above the causal pool for every system, but this comes entirely from posts with later gold, which the size-matched pool can hold.
+On the 298 posts with only earlier gold, the two pools do not differ significantly (seed~0; $p\ge 0.58$, Holm-corrected over the eight rows of both groups).
+Causal minus size-matched S@10 is 0.000 [$-0.017$, 0.017] for BM25, 0.000 [$-0.017$, 0.016] for e5, 0.007 [$-0.014$, 0.027] for mmlw and 0.020 [0.000, 0.040] for e5~+~bge.
+We thus see no sign on these English posts that earlier fact-checks are harder distractors than a random pool of the same size, and the intervals allow a loss of at most about 0.02.
+H2 is not supported.
 
 \begin{table*}[!t]
 \centering
-\caption{S@10 on all queries of MultiClaim v2 at margin~0, corrected dates; unanswerable queries count as misses. The random pool holds 9,044 Polish fact-checks, 166,430 English ones or, across languages, all 175,474; the median causal pool holds 6,607, 107,354 and 94,285. Brackets: 95\% cluster-bootstrap intervals. Gap: random minus causal, with the share that is answerability.}
+\caption{S@10 on all queries of MultiClaim v2 at margin~0, corrected dates; unanswerable queries count as misses. The random pool holds 9,044 Polish fact-checks, 166,430 English ones or, across languages, all 175,474; the median causal pool holds 6,607, 107,354 and 94,285. The size-matched pool is drawn with seed~0. Brackets: 95\% cluster-bootstrap intervals. Gap: random minus causal, with the share that is answerability.}
 \label{tab:main}
 \small
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-System & random pool & causal pool & gap (answerability) \\
+System & random pool & size-matched pool & causal pool & gap (answerability) \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Polish (1,367 queries)}} \\
-BM25 & 0.631 [0.604, 0.660] & 0.002 [0.000, 0.005] & 0.628 (99.9\%) \\
-e5 & 0.754 [0.730, 0.779] & 0.003 [0.001, 0.007] & 0.751 (99.9\%) \\
-mmlw & 0.751 [0.723, 0.775] & 0.002 [0.000, 0.005] & 0.748 (99.9\%) \\
-e5 + bge & 0.732 [0.706, 0.756] & 0.003 [0.001, 0.007] & 0.729 (99.9\%) \\
-\multicolumn{4}{@{}l}{\emph{English (22,600 queries)}} \\
-BM25 & 0.553 [0.546, 0.561] & 0.012 [0.010, 0.013] & 0.542 (99.3\%) \\
-e5 & 0.646 [0.639, 0.653] & 0.016 [0.014, 0.018] & 0.630 (99.6\%) \\
-mmlw & 0.679 [0.672, 0.686] & 0.016 [0.014, 0.018] & 0.663 (99.6\%) \\
-e5 + bge & 0.669 [0.662, 0.676] & 0.016 [0.014, 0.018] & 0.653 (99.6\%) \\
-\multicolumn{4}{@{}l}{\emph{Polish posts, Polish and English fact-checks (1,367 queries)}} \\
-BM25 & 0.562 [0.534, 0.595] & 0.001 [0.000, 0.004] & 0.560 (99.9\%) \\
-e5 & 0.746 [0.719, 0.775] & 0.003 [0.001, 0.007] & 0.743 (99.8\%) \\
-mmlw & 0.655 [0.626, 0.686] & 0.002 [0.000, 0.005] & 0.653 (99.9\%) \\
-e5 + bge & 0.701 [0.673, 0.729] & 0.004 [0.001, 0.007] & 0.697 (99.9\%) \\
+\multicolumn{5}{@{}l}{\emph{Polish (1,367 queries)}} \\
+BM25 & 0.631 [0.604, 0.660] & 0.429 [0.400, 0.458] & 0.002 [0.000, 0.005] & 0.628 (99.9\%) \\
+e5 & 0.754 [0.730, 0.779] & 0.529 [0.501, 0.557] & 0.003 [0.001, 0.007] & 0.751 (99.9\%) \\
+mmlw & 0.751 [0.723, 0.775] & 0.530 [0.501, 0.557] & 0.002 [0.000, 0.005] & 0.748 (99.9\%) \\
+e5 + bge & 0.732 [0.706, 0.756] & 0.507 [0.480, 0.533] & 0.003 [0.001, 0.007] & 0.729 (99.9\%) \\
+\multicolumn{5}{@{}l}{\emph{English (22,600 queries)}} \\
+BM25 & 0.553 [0.546, 0.561] & 0.386 [0.379, 0.393] & 0.012 [0.010, 0.013] & 0.542 (99.3\%) \\
+e5 & 0.646 [0.639, 0.653] & 0.451 [0.444, 0.457] & 0.014 [0.013, 0.016] & 0.632 (99.4\%) \\
+mmlw & 0.679 [0.672, 0.686] & 0.468 [0.461, 0.475] & 0.015 [0.013, 0.017] & 0.664 (99.5\%) \\
+e5 + bge & 0.669 [0.662, 0.676] & 0.464 [0.457, 0.472] & 0.015 [0.013, 0.017] & 0.654 (99.4\%) \\
+\multicolumn{5}{@{}l}{\emph{Polish posts, Polish and English fact-checks (1,367 queries)}} \\
+BM25 & 0.562 [0.534, 0.595] & 0.315 [0.288, 0.340] & 0.001 [0.000, 0.004] & 0.560 (99.9\%) \\
+e5 & 0.746 [0.719, 0.775] & 0.429 [0.402, 0.457] & 0.003 [0.001, 0.007] & 0.743 (99.8\%) \\
+mmlw & 0.655 [0.626, 0.686] & 0.375 [0.348, 0.402] & 0.002 [0.000, 0.005] & 0.653 (99.9\%) \\
+e5 + bge & 0.701 [0.673, 0.729] & 0.395 [0.367, 0.421] & 0.004 [0.001, 0.007] & 0.697 (99.9\%) \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{table*}[!t]
 \centering
-\caption{S@10 on answerable queries only, those with a gold fact-check dated before the post, at margin~0, corrected dates. Intervals as in Table~\ref{tab:main}; $p$: random against causal, Holm-corrected over the four systems. BM25 is rerun in full; the other rows are rescored from saved hits and probably understate the loss.}
+\caption{S@10 on answerable queries only, those with a gold fact-check dated before the post, at margin~0, corrected dates. Intervals as in Table~\ref{tab:main}; $p$: random against causal, Holm-corrected over the four systems.}
 \label{tab:answerable}
 \small
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-System & random pool & causal pool & $p$ \\
+System & random pool & size-matched pool & causal pool & $p$ \\
 \midrule
-\multicolumn{4}{@{}l}{\emph{Polish (10 queries)}} \\
-BM25 & 0.400 [0.100, 0.727] & 0.300 [0.000, 0.625] & 1.00 \\
-e5 & 0.500 [0.167, 0.833] & 0.400 [0.100, 0.727] & 1.00 \\
-mmlw & 0.400 [0.100, 0.727] & 0.300 [0.000, 0.625] & 1.00 \\
-e5 + bge & 0.500 [0.167, 0.833] & 0.400 [0.100, 0.727] & 1.00 \\
-\multicolumn{4}{@{}l}{\emph{English (770 queries)}} \\
-BM25 & 0.449 [0.410, 0.490] & 0.338 [0.298, 0.380] & 0.0004 \\
-e5 & 0.525 [0.481, 0.567] & 0.456 [0.413, 0.496] & 0.0004 \\
-mmlw & 0.538 [0.496, 0.579] & 0.469 [0.428, 0.509] & 0.0004 \\
-e5 + bge & 0.542 [0.499, 0.584] & 0.471 [0.427, 0.512] & 0.0004 \\
-\multicolumn{4}{@{}l}{\emph{Polish posts, Polish and English fact-checks (11 queries)}} \\
-BM25 & 0.273 [0.000, 0.571] & 0.182 [0.000, 0.429] & 1.00 \\
-e5 & 0.545 [0.250, 0.833] & 0.364 [0.091, 0.667] & 1.00 \\
-mmlw & 0.364 [0.091, 0.667] & 0.273 [0.000, 0.556] & 1.00 \\
-e5 + bge & 0.545 [0.250, 0.833] & 0.455 [0.167, 0.769] & 1.00 \\
+\multicolumn{5}{@{}l}{\emph{Polish (10 queries)}} \\
+BM25 & 0.400 [0.100, 0.727] & 0.400 [0.100, 0.727] & 0.300 [0.000, 0.625] & 1.00 \\
+e5 & 0.500 [0.167, 0.833] & 0.500 [0.167, 0.833] & 0.400 [0.100, 0.727] & 1.00 \\
+mmlw & 0.400 [0.100, 0.727] & 0.400 [0.100, 0.727] & 0.300 [0.000, 0.625] & 1.00 \\
+e5 + bge & 0.500 [0.167, 0.833] & 0.500 [0.167, 0.833] & 0.400 [0.100, 0.727] & 1.00 \\
+\multicolumn{5}{@{}l}{\emph{English (770 queries)}} \\
+BM25 & 0.449 [0.410, 0.490] & 0.445 [0.405, 0.487] & 0.338 [0.298, 0.380] & 0.0004 \\
+e5 & 0.525 [0.481, 0.567] & 0.530 [0.489, 0.572] & 0.419 [0.379, 0.463] & 0.0004 \\
+mmlw & 0.538 [0.496, 0.579] & 0.532 [0.490, 0.573] & 0.436 [0.395, 0.478] & 0.0004 \\
+e5 + bge & 0.542 [0.499, 0.584] & 0.534 [0.492, 0.576] & 0.432 [0.390, 0.475] & 0.0004 \\
+\multicolumn{5}{@{}l}{\emph{Polish posts, Polish and English fact-checks (11 queries)}} \\
+BM25 & 0.273 [0.000, 0.571] & 0.273 [0.000, 0.562] & 0.182 [0.000, 0.429] & 1.00 \\
+e5 & 0.545 [0.250, 0.833] & 0.364 [0.091, 0.667] & 0.364 [0.091, 0.667] & 1.00 \\
+mmlw & 0.364 [0.091, 0.667] & 0.364 [0.091, 0.667] & 0.273 [0.000, 0.556] & 1.00 \\
+e5 + bge & 0.545 [0.250, 0.833] & 0.455 [0.167, 0.769] & 0.455 [0.167, 0.769] & 1.00 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{table}[!t]
 \centering
-\caption{Causal minus random S@10 on the 770 answerable English posts at margin~0, corrected dates, split by whether all gold fact-checks of the post are earlier, or some are outside the causal pool (mostly later). Brackets: 95\% cluster-bootstrap intervals. All eight differences are significant (Holm-corrected over the eight, $p<0.002$). BM25 is rerun in full; the other rows are rescored from saved hits and probably understate the loss.}
+\caption{Causal minus random S@10 on the 770 answerable English posts at margin~0, corrected dates, split by whether all gold fact-checks of the post are earlier, or some are outside the causal pool (mostly later). Brackets: 95\% cluster-bootstrap intervals. All eight differences are significant (Holm-corrected over the eight, $p<0.002$).}
 \label{tab:split}
 \small
 \setlength{\tabcolsep}{2.5pt}
@@ -406,24 +397,24 @@ System & Only earlier gold & Also other gold \\
  & (298 posts) & (472 posts) \\
 \midrule
 BM25 & 0.034 [0.014, 0.055] & $-0.203$ [$-0.252$, $-0.157$] \\
-e5 & 0.060 [0.035, 0.088] & $-0.150$ [$-0.203$, $-0.105$] \\
-mmlw & 0.054 [0.032, 0.079] & $-0.146$ [$-0.193$, $-0.106$] \\
-e5 + bge & 0.060 [0.032, 0.088] & $-0.152$ [$-0.199$, $-0.104$] \\
+e5 & 0.064 [0.037, 0.093] & $-0.212$ [$-0.270$, $-0.163$] \\
+mmlw & 0.057 [0.034, 0.083] & $-0.201$ [$-0.248$, $-0.159$] \\
+e5 + bge & 0.060 [0.032, 0.088] & $-0.216$ [$-0.264$, $-0.166$] \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{Ranking of systems.}
-The best English system changes from mmlw to e5~+~bge under the causal pool, but the lead is 0.0001 and not significant ($p=0.92$).
-No other reversal is significant either.
-Kendall's $\tau_b$ between the two rankings is 0.67 [0.18, 1.00] for English, 0.41 [0.00, 0.67] for Polish and 0.67 [0.00, 0.91] for the cross-lingual pool.
+The English order of systems is the same under both pools, with mmlw first, but the causal scores of the three neural systems differ by at most 0.0006 ($p\ge 0.66$).
+One pair reverses in Polish and one in the cross-lingual pool, neither significantly ($p=1.00$).
+Kendall's $\tau_b$ between the two rankings is 1.00 [0.33, 1.00] for English, 0.41 [0.00, 0.67] for Polish and 0.67 [0.00, 0.91] for the cross-lingual pool.
 With three or four Polish hits per system, the causal protocol cannot separate the Polish systems.
 In English the three neural systems beat BM25 under both protocols ($p=0.0012$).
 
 \subsection{Why the score drops (RQ2)}
 \label{sec:gap}
 Answerability explains more than 99\% of the gap for every system and language (Table~\ref{tab:main}), because at most 3.4\% of the queries are answerable.
-For BM25, where the size-matched pool is available, pool size and composition add at most 0.001 and 0.004 to a gap of 0.542 in English.
+Pool size and composition add at most 0.0003 and 0.004 to gaps of 0.54 to 0.66 in English.
 
 Future term statistics do not explain the BM25 gap.
 With statistics from the causal pool only, causal S@10 stays at 0.012 in English and 0.002 in Polish.
@@ -438,9 +429,9 @@ The regression is descriptive and does not show causes.
 
 \subsection{Polish against English (RQ3)}
 \label{sec:did}
-Polish loses more than English for all four systems (Table~\ref{tab:did}): the difference-in-differences runs from $-0.076$ to $-0.121$ and every interval excludes zero.
+Polish loses more than English for all four systems (Table~\ref{tab:did}): the difference-in-differences runs from $-0.074$ to $-0.120$ and every interval excludes zero.
 These four intervals are not corrected for multiple comparisons.
-Polish also keeps a smaller share of its random-pool score, 0.3--0.4\% against 2.1--2.4\%, but this rests on three or four Polish hits.
+Polish also keeps a smaller share of its random-pool score, 0.3--0.4\% against 2.1--2.2\%, but this rests on three or four Polish hits.
 Both causal scores are close to zero, so the contrast mostly repeats the higher Polish random scores, which come from a pool 18 times smaller.
 H3 holds numerically, but this contrast cannot attribute the difference to the language or to the systems.
 Its second part is not supported: e5, not BM25, has the largest estimate.
@@ -456,9 +447,9 @@ Its second part is not supported: e5, not BM25, has the largest estimate.
 System & Diff-in-diff & Kept, PL & Kept, EN \\
 \midrule
 BM25 & $-0.086$ [$-0.116$, $-0.057$] & 0.3\% & 2.1\% \\
-e5 & $-0.121$ [$-0.147$, $-0.093$] & 0.4\% & 2.4\% \\
-mmlw & $-0.085$ [$-0.110$, $-0.057$] & 0.3\% & 2.3\% \\
-e5 + bge & $-0.076$ [$-0.101$, $-0.048$] & 0.4\% & 2.4\% \\
+e5 & $-0.120$ [$-0.145$, $-0.092$] & 0.4\% & 2.2\% \\
+mmlw & $-0.084$ [$-0.109$, $-0.056$] & 0.3\% & 2.2\% \\
+e5 + bge & $-0.074$ [$-0.099$, $-0.047$] & 0.4\% & 2.2\% \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -472,7 +463,7 @@ Posts with only English gold are not in the query set, and unlabelled matches ar
 \subsection{Dates and margins}
 \label{sec:margins}
 Corrected dates change the result more than any choice of system.
-By the dataset dates, causal S@10 is 0.091--0.097 in Polish and 0.051--0.063 in English; by corrected dates it is 0.002--0.003 and 0.012--0.016.
+By the dataset dates, causal S@10 is 0.091--0.097 in Polish and 0.051--0.063 in English; by corrected dates it is 0.002--0.003 and 0.012--0.015.
 The error hits both languages: 142 of the 152 Polish posts and 1,594 of the 2,364 English ones lose their earlier fact-check.
 In a random sample of 100 gold pairs per language, 104 of the 200 pages were readable, and the dataset gives the publication day for 87 of them.
 The error is thus concentrated among the pairs that look causal.
@@ -480,7 +471,7 @@ The error is thus concentrated among the pairs that look causal.
 A margin of $m$ days, the usual remedy for coarse dates, removes only part of the error.
 By the dataset dates 1,058 English posts are answerable at one day, against 625 by corrected dates; at seven days it is 567 against 500.
 With corrected dates the Polish count barely moves (10, 10 and 9), and English scores fall slowly (Table~\ref{tab:margins}).
-On answerable English queries the causal pool costs 0.10 to 0.14 at one day and 0.12 to 0.14 at seven, all significant.
+On answerable English queries the causal pool costs 0.12 to 0.14 at one day and 0.12 to 0.14 at seven, all significant.
 
 \begin{table}[!t]
 \centering
@@ -494,12 +485,12 @@ System & 0 d & 1 d & 7 d \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Causal, all queries}} \\
 BM25 & 0.012 & 0.008 & 0.006 \\
-e5 & 0.016 & 0.011 & 0.008 \\
-mmlw & 0.016 & 0.011 & 0.008 \\
+e5 & 0.014 & 0.011 & 0.008 \\
+mmlw & 0.015 & 0.011 & 0.008 \\
 \multicolumn{4}{@{}l}{\emph{Random / causal, answerable queries}} \\
 BM25 & 0.449 / 0.338 & 0.414 / 0.278 & 0.412 / 0.270 \\
-e5 & 0.525 / 0.456 & 0.501 / 0.398 & 0.498 / 0.382 \\
-mmlw & 0.538 / 0.469 & 0.517 / 0.405 & 0.516 / 0.378 \\
+e5 & 0.525 / 0.419 & 0.501 / 0.384 & 0.498 / 0.378 \\
+mmlw & 0.538 / 0.436 & 0.517 / 0.390 & 0.516 / 0.376 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -507,10 +498,10 @@ mmlw & 0.538 / 0.469 & 0.517 / 0.405 & 0.516 / 0.378 \\
 \section{Uncertainty}
 \label{sec:uncertainty}
 BM25, the encoders and the reranker are deterministic here, so the random and causal scores do not change between seeds.
-Only the size-matched pool is random. Over three seeds the size-matched S@10 of BM25 varies by 0.003 on all English queries, 0.037 on the Polish ones and 0.012 on answerable English queries.
+Only the size-matched pool is random. At margin~0, over three seeds, the S@10 of the four systems varies by at most 0.005 on all English queries, 0.038 on the Polish ones and 0.012 on answerable English queries.
 The main uncertainty comes from the queries, so the main scores have cluster-bootstrap intervals (Tables~\ref{tab:main}--\ref{tab:did}).
 With ten answerable posts, Polish answerable S@10 has intervals up to 0.7 wide.
-The intervals do not cover errors in the dates or in the corrected hits of the dense systems (Section~\ref{sec:method}).
+The intervals do not cover errors in the dates (Section~\ref{sec:method}).
 
 \section{Error analysis}
 \label{sec:errors}
@@ -544,10 +535,9 @@ For practice, evaluations should report the answerable rate next to S@10, and tr
 \setlength\itemsep{0pt}
 \item \textbf{Dates corrected for gold only.} Other fact-checks keep the dataset date, so the causal pool holds some that appeared later. These extra distractors may make causal scores too low; we did not measure by how much.
 \item \textbf{Unread pages.} 410 of 2,411 gold fact-checks keep the dataset date, mostly because their sites refuse scripts or the page gives no date. If their dates are wrong too, the answerable rate is still too high.
-\item \textbf{Dense systems not rerun.} For BM25 the same shortcut gives 0.03 too much on answerable English posts, so the losses of the dense systems are probably larger than reported.
 \item \textbf{Few answerable Polish posts.} With 10 posts, Polish results on answerable queries are descriptive only.
 \item \textbf{Gold labels are incomplete.} An earlier fact-check without a label counts as missing. This makes the answerable rate too low and the answerability share of the gap too high.
-\item \textbf{Later gold in the size-matched pool.} It makes that pool easier, so size-matched against causal does not isolate distractor difficulty. We corrected for it only for BM25.
+\item \textbf{Later gold in the size-matched pool.} It makes that pool easier, so size-matched against causal isolates distractor difficulty only on the 298 English posts without later gold. It is drawn from the whole archive, so it also shares many distractors with the causal pool, which makes a difference harder to see.
 \item \textbf{How the links were collected.} Many gold links come from fact-checkers citing the post, so the fact-check is later by construction. The low answerable rate describes MultiClaim, not all posts on social media.
 \item \textbf{One text snapshot.} A claim or title edited after the post cannot be detected, so some future wording may remain in the causal pool.
 \item \textbf{Pretraining.} The encoders may have seen the fact-checks. Their scores may be too high under every pool.
@@ -652,7 +642,7 @@ $R/ranking_reversal.py --hits hits.csv
 }
 \noindent \texttt{mmlw} replaces \texttt{e5} for the second encoder, \texttt{--rerank} adds the reranker, \texttt{pol+eng} selects the cross-lingual pool, \texttt{--margin-days} sets the margin and \texttt{--causal-stats} runs the BM25 control.
 Each margin needs its own \texttt{--query-hits} file.
-\texttt{hits\_tables.py} gives Tables~\ref{tab:main}, \ref{tab:answerable} and~\ref{tab:margins}, \texttt{gold\_timing.py} Tables~\ref{tab:split} and~\ref{tab:did}, \texttt{ranking\_reversal.py} the ranking comparison, \texttt{corpus\_stats.py} Table~\ref{tab:eda}, and \texttt{plot\_timing.py} and \texttt{plot\_lengths.py} the figures.
+\texttt{hits\_tables.py} gives Tables~\ref{tab:main}, \ref{tab:answerable} and~\ref{tab:margins}, \texttt{gold\_timing.py} Tables~\ref{tab:split} and~\ref{tab:did} and the size-matched test of Section~\ref{sec:answerable}, \texttt{ranking\_reversal.py} the ranking comparison, \texttt{corpus\_stats.py} Table~\ref{tab:eda}, and \texttt{plot\_timing.py} and \texttt{plot\_lengths.py} the figures.
 Pages can change or disappear, so a new reading of the dates may differ slightly.
 
 \paragraph{Multiple experiments.}
@@ -800,7 +790,7 @@ Let $G(q)$ be the gold items for query~$q$ and $r_q$ the rank of the first gold 
 (ii)~The mmlw checkpoint ships 16-bit weights; scores in 16 bits tied at rank 10 for 19\% of the Polish queries.
 We repeated all mmlw runs in 32 bits, which changed the random-pool hit of 36 of 22,600 English and 4 of 1,367 Polish queries and moved S@10 by less than 0.002.
 (iii)~Unlabelled earlier fact-checks are not labelled by LLM judges, as first planned; failure codes are given by hand, so missing labels are counted only in the 50 coded failures.
-(iv)~Fact-check dates are corrected from the pages, and the dense systems are rescored from saved hits instead of being rerun.
+(iv)~Fact-check dates are corrected from the pages, and all systems were run again with them.
 (v)~Training leakage of the pretrained encoders is not tested.
 
 
