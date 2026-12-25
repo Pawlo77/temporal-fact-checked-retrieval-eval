@@ -79,7 +79,7 @@ Each row has an id; "Depends on" names the rows, data or events it waits for.
 | C11 | Cluster-bootstrap intervals on all rows | W5 | I13, C7 (posts per gold fact-check), C8-C10 | ✓ |
 | C12 | 50 failure annotations and kappa (T9.2); new sample first: F4 of [[2026-12-23-phase2-feedback-response]] | W5 | I14, C3 | |
 | C13 | ~~Judge validation on AMC-16K (T9.3)~~ dropped 2026-12-15: all labels by hand | W5 | none | n/a |
-| C14 | Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | C8-C11 | |
+| C14 | Core gate: 4 systems x 3 pools x 2 languages | 16 Dec | C8-C11 | ✓ |
 | C15 | Ranking reversal and venue decision (T10.2-10.3) | W6 | I17, C14 | |
 | C16 | Core+: LLM reranking, RQ4 (T12) | 24 Dec-7 Jan | C14, GPU time | |
 | C17 | Optional: e5 and mmlw at margins 1 and 7 days, PL and EN | W5-W6 | I6, GPU time; not part of the gate | ✓ |
@@ -338,10 +338,11 @@ No new pool code: the cross-lingual pool is the causal pool of a corpus with Pol
 - [x] **Step 4:** Results tables from the results file: unconditional and answerable-only kept apart. Check against the PoC numbers.
 
 (2026-12-10: result rows now carry the S@10 interval and the p-value against the causal pool; `results_table` pools seeds (mean, widest interval, largest p) and applies Holm per answerable flag and margin; `scripts/results_tables.py` prints LaTeX rows. Results files of the old schema are refused and must be regenerated, which includes the EDEN runs of 10 Dec. Checked on a laptop `pol:200` BM25 run: random 0.605 and causal 0.075, as in the Task 6b note.)
-- [ ] **Step 5:** `make check`. Gate: core complete (4 systems x 3 protocols x 2 languages with cluster-bootstrap intervals, plus the cross-lingual pool); if not, all later tasks stop.
+- [x] **Step 5:** `make check`. Gate: core complete (4 systems x 3 protocols x 2 languages with cluster-bootstrap intervals, plus the cross-lingual pool); if not, all later tasks stop.
 
 (2026-12-13: every cell has its final rows in `data/processed/core/`. Gap in S@10, seed 0, Polish/English: BM25 0.539/0.502, e5 0.661/0.584, mmlw 0.658/0.616, e5 + bge 0.635/0.605; `pol+eng`: 0.471, 0.653, 0.563, 0.604. Answerability is over 99% of each; pool size and composition stay within 0.004. The gate and C14 stay open for the date audit.)
 (2026-12-21: recomputed with page dates into `data/processed/core/corrected/`; BM25 rerun in full, the other systems from saved hits. Causal S@10 is 0.002-0.003 in Polish and 0.012-0.016 in English; on 770 answerable English posts it is 0.07 to 0.11 below the random pool. The dense systems still need a rerun with `--dates` on EDEN; for BM25 the saved hits overstate that score by 0.03.)
+(2026-12-25: gate closed. All four systems rerun with corrected dates under the three pools, both languages and the cross-lingual pool. English causal S@10 is 0.012-0.015; H2 is not supported for any system. Polish has 10 answerable posts, so it is a case study.)
 
 ### Task 9: Failure coding and judge validation
 
